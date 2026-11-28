@@ -1,10 +1,5 @@
 // Copyright 2016 Palantir Technologies, Inc. All rights reserved.
 
-@use "sass:color";
-@import "../common/loading";
-@import "../common/variables";
-@import "./common";
-
 .#{$ns}-table-cell {
   @include cell;
   @include cell-cursors;
@@ -54,7 +49,7 @@
   }
 
   .#{$ns}-table-cell-ledger-odd {
-    background-color: color.mix($table-background-color, $cell-background-color, 50%);
+    background-color: color-mix(in srgb, $table-background-color 50%, $cell-background-color);
   }
 
   .#{$ns}-dark & {
@@ -63,7 +58,7 @@
     }
 
     .#{$ns}-table-cell-ledger-odd {
-      background-color: color.mix($dark-table-background-color, $dark-cell-background-color, 50%);
+      background-color: color-mix(in srgb, $dark-table-background-color 50%, $dark-cell-background-color);
     }
   }
 }
@@ -71,10 +66,10 @@
 // Rows checked through the row-selection checkboxes are tinted; the region
 // selection overlay (used by the separate region selection) layers above this.
 .#{$ns}-table-cell.#{$ns}-table-row-selected {
-  background-color: rgba($pt-intent-primary, $cell-background-color-opacity);
+  background-color: color-mix(in srgb, $row-selected-color calc(100% * $cell-background-color-opacity), transparent);
 
   .#{$ns}-dark & {
-    background-color: rgba($blue4, $cell-background-color-opacity);
+    background-color: color-mix(in srgb, $dark-row-selected-color calc(100% * $cell-background-color-opacity), transparent);
   }
 }
 
@@ -110,10 +105,10 @@
 }
 
 .#{$ns}-table-cell-text-placeholder {
-  color: $pt-text-color-muted;
+  color: $table-text-color-muted;
 
   .#{$ns}-dark & {
-    color: $pt-dark-text-color-muted;
+    color: $table-dark-text-color-muted;
   }
 }
 
@@ -139,11 +134,11 @@
   cursor: pointer;
   display: inline-flex;
   flex-shrink: 0;
-  margin-inline-end: $pt-spacing;
+  margin-inline-end: $table-spacing;
   padding: 0;
 
   &:focus-visible {
-    outline: 2px solid $pt-intent-primary;
+    outline: 2px solid $table-intent-primary;
     outline-offset: -1px;
   }
 }
@@ -153,7 +148,7 @@
   border-bottom: 1px solid $cell-border-color;
   box-sizing: border-box;
   overflow: auto;
-  padding: $pt-spacing * 2;
+  padding: calc($table-spacing * 2);
   position: absolute;
   user-select: text;
 

@@ -18,18 +18,18 @@
 .#{$ns}-table-pagination-bar {
   align-items: center;
   background-color: $header-background-color;
-  border-top: 1px solid $pt-divider-black;
+  border-top: 1px solid $cell-border-color;
   color: $cell-text-color;
   display: flex;
   flex: 0 0 auto;
   justify-content: flex-end;
-  min-height: $pt-spacing * 9;
-  padding: $pt-spacing ($pt-spacing * 2);
+  min-height: calc($table-spacing * 9);
+  padding: $table-spacing calc($table-spacing * 2);
   user-select: none;
 
   .#{$ns}-dark & {
     background-color: $dark-header-background-color;
-    border-top-color: $pt-dark-divider-black;
+    border-top-color: $dark-cell-border-color;
     color: $dark-cell-text-color;
   }
 }
@@ -38,16 +38,16 @@
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: $pt-spacing ($pt-spacing * 2);
+  gap: $table-spacing calc($table-spacing * 2);
   justify-content: flex-end;
 }
 
 .#{$ns}-table-pagination-bar-text {
-  color: $pt-text-color-muted;
-  font-size: $pt-font-size-small;
+  color: $table-text-color-muted;
+  font-size: $table-font-size-small;
   white-space: nowrap;
 
   .#{$ns}-dark & {
-    color: $pt-dark-text-color-muted;
+    color: $table-dark-text-color-muted;
   }
 }

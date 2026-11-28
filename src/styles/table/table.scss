@@ -5,11 +5,9 @@ Licensed under the Apache License, Version 2.0.
 
 */
 
-@import "@blueprintjs/colors/lib/scss/colors";
-@import "@blueprintjs/core/src/common/variables";
-@import "@blueprintjs/core/src/common/mixins";
-@import "./common/loading";
 @import "./common/variables";
+@import "./common/loading";
+@import "./cell/common";
 @import "./cell/cell";
 @import "./cell/formats/formats";
 @import "./cell/borders";
@@ -19,11 +17,6 @@ Licensed under the Apache License, Version 2.0.
 @import "./pagination/pagination";
 @import "./quadrants/quadrants";
 
-$body-z-index: $pt-z-index-content !default;
-$column-z-index: $body-z-index + 1 !default;
-$row-z-index: $column-z-index + 1 !default;
-$menu-z-index: $row-z-index + 1 !default;
-
 .#{$ns}-table-container {
   background-color: $table-background-color;
   display: flex;
@@ -31,7 +24,7 @@ $menu-z-index: $row-z-index + 1 !default;
   height: 100%; // IE 11
   max-height: 100%;
   max-width: 100%;
-  min-height: $pt-spacing * 15; // For unit tests, we make sure at least one row is visible
+  min-height: calc($table-spacing * 15); // For unit tests, we make sure at least one row is visible
   overflow: hidden;
   will-change: transform; // forces hardware acceleration for smoother animations
 
@@ -105,7 +98,7 @@ $menu-z-index: $row-z-index + 1 !default;
   position: relative;
 
   // animate width changes on scroll end
-  transition: width $pt-transition-duration $pt-transition-ease;
+  transition: width $table-transition-duration $table-transition-ease;
   // make custom header content overlap table body
   z-index: $row-z-index;
 

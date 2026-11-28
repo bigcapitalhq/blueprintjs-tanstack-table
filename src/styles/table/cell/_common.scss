@@ -1,30 +1,10 @@
 // Copyright 2016 Palantir Technologies, Inc. All rights reserved.
 
 @use "sass:map";
-@import "../common/variables";
-
-$cell-border-width: 1px !default;
-$frozen-cell-border-width: $pt-spacing * 0.75 !default;
-
-$cell-padding-horizontal: $pt-spacing * 2 !default;
-$cell-padding-vertical: 0 !default;
-$cell-padding: $cell-padding-vertical $cell-padding-horizontal !default;
-$cell-height: $pt-spacing * 5 !default;
-$large-cell-height: $pt-spacing * 7.5 !default;
-
-$cell-background-color: $white !default;
-$cell-background-color-opacity: 0.1 !default;
-$cell-border-color: $pt-divider-black !default;
-$cell-text-color: $pt-text-color !default;
-$dark-cell-background-color: $dark-gray3 !default;
-$dark-cell-border-color: $pt-dark-divider-black !default;
-$dark-cell-text-color: $pt-dark-text-color !default;
-
-$cell-transition-duration: $pt-transition-duration * 3;
 
 @mixin cell() {
   display: inline-block;
-  font-size: $pt-font-size-small;
+  font-size: $table-font-size-small;
   height: $cell-height;
   line-height: $cell-height;
   padding: $cell-padding;
@@ -36,21 +16,21 @@ $cell-transition-duration: $pt-transition-duration * 3;
     }
   }
 
-  @each $intent, $color in $pt-intent-colors {
+  @each $intent, $color in $cell-intent-colors {
     &.#{$ns}-intent-#{$intent} {
-      background-color: rgba($color, $cell-background-color-opacity);
-      color: map.get($pt-intent-text-colors, $intent);
+      background-color: color-mix(in srgb, $color calc(100% * $cell-background-color-opacity), transparent);
+      color: cell-intent-text-color($intent, $color);
     }
 
     .#{$ns}-dark &.#{$ns}-intent-#{$intent} {
-      background-color: rgba($color, $cell-background-color-opacity);
-      color: map.get($pt-dark-intent-text-colors, $intent);
+      background-color: color-mix(in srgb, $color calc(100% * $cell-background-color-opacity), transparent);
+      color: map.get($dark-cell-intent-text-colors, $intent);
     }
   }
 }
 
 @mixin cell-large() {
-  font-size: $pt-font-size;
+  font-size: $table-font-size;
   height: $large-cell-height;
   line-height: $large-cell-height;
 }

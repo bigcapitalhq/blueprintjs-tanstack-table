@@ -1,35 +1,5 @@
 // Copyright 2016 Palantir Technologies, Inc. All rights reserved.
 
-@use "sass:color";
-@import "../common/loading";
-@import "../common/variables";
-@import "../cell/common";
-@import "./common";
-
-@function menu-background($color) {
-  @return linear-gradient(90deg, rgba($color, 0) 0%, $color 50%);
-}
-
-// when selection is disabled, header background color doesn't change on hover.
-$header-menu-hover-background: menu-background($header-background-color);
-$dark-header-menu-hover-background: menu-background($dark-header-background-color);
-
-// when selection is enabled, background color changes on hover; need to match that.
-$selectable-header-menu-hover-background: menu-background($header-hover-background-color);
-$selectable-header-menu-selected-background: menu-background(
-  color.mix($pt-intent-primary, $header-background-color, 10%)
-);
-$selectable-header-menu-selected-hover-background: menu-background(
-  color.mix($pt-intent-primary, $header-hover-background-color, 10%)
-);
-$dark-selectable-header-menu-hover-background: menu-background($dark-header-hover-background-color);
-$dark-selectable-header-menu-selected-background: menu-background(
-  color.mix($pt-intent-primary, $dark-header-background-color, 10%)
-);
-$dark-selectable-header-menu-selected-hover-background: menu-background(
-  color.mix($pt-intent-primary, $dark-header-hover-background-color, 10%)
-);
-
 .#{$ns}-table-header {
   align-items: flex-start;
   flex: 1 1 auto;
@@ -70,13 +40,13 @@ $dark-selectable-header-menu-selected-hover-background: menu-background(
   &.#{$ns}-table-header-selected::before {
     background-image: linear-gradient(
       90deg,
-      rgba($header-selected-background-color, 0.1),
-      rgba($header-selected-background-color, 0.1)
+      color-mix(in srgb, $header-selected-background-color 10%, transparent),
+      color-mix(in srgb, $header-selected-background-color 10%, transparent)
     );
   }
 
   &.#{$ns}-table-row-selected::before {
-    background-color: rgba($header-selected-background-color, 0.1);
+    background-color: color-mix(in srgb, $header-selected-background-color 10%, transparent);
   }
 }
 
@@ -104,7 +74,7 @@ $dark-selectable-header-menu-selected-hover-background: menu-background(
   position: absolute;
   right: 0;
   top: 0;
-  width: $column-header-min-height + $pt-spacing * 5;
+  width: calc($column-header-min-height + $table-spacing * 5);
 
   .#{$ns}-table-interaction-bar & {
     height: $interaction-bar-height;
@@ -169,20 +139,17 @@ $dark-selectable-header-menu-selected-hover-background: menu-background(
     width: $interaction-bar-height;
 
     .#{$ns}-icon {
-      $icon-margin: ($interaction-bar-height - $pt-icon-size-standard) * 0.5;
-
       margin: $icon-margin;
-      margin-left: $icon-margin + $cell-border-width;
+      margin-left: calc($icon-margin + $cell-border-width);
       vertical-align: top;
     }
   }
 
   .#{$ns}-icon {
-    $icon-offset: ($column-header-min-height - $pt-icon-size-standard) * 0.5;
     background-color: $header-background-color;
-    border-radius: $pt-border-radius;
-    box-shadow: inset 0 0 0 1px rgba($black, $pt-drop-shadow-opacity);
-    color: $pt-icon-color;
+    border-radius: $table-border-radius;
+    box-shadow: inset 0 0 0 1px $header-icon-shadow-color;
+    color: $table-icon-color;
     margin-right: $icon-offset;
 
     margin-top: $icon-offset;
@@ -193,48 +160,38 @@ $dark-selectable-header-menu-selected-hover-background: menu-background(
       background-color: $header-hover-background-color;
     }
 
-    .#{$ns}-table-selection-enabled .#{$ns}-table-header.#{$ns}-table-header-selected & {
-      background-color: $selectable-header-menu-selected-background;
-    }
-
     // dark theme
 
     .#{$ns}-dark & {
       background-color: $dark-header-background-color;
-      box-shadow: inset 0 0 0 1px rgba($white, $pt-drop-shadow-opacity);
-      color: $pt-dark-icon-color;
+      box-shadow: inset 0 0 0 1px $dark-header-icon-shadow-color;
+      color: $table-dark-icon-color;
     }
 
     .#{$ns}-dark .#{$ns}-table-selection-enabled & {
       background-color: $dark-header-hover-background-color;
     }
-
-    /* prettier-ignore */
-    .#{$ns}-dark .#{$ns}-table-selection-enabled .#{$ns}-table-header.#{$ns}-table-header-selected & {
-      // need to use a long selector here to properly scope the style
-      background-color: $dark-selectable-header-menu-selected-background;
-    }
   }
 
   &:hover .#{$ns}-icon {
-    box-shadow: inset 0 0 0 1px rgba($black, $pt-drop-shadow-opacity * 200%);
-    color: $pt-icon-color-hover;
+    box-shadow: inset 0 0 0 1px $header-icon-hover-shadow-color;
+    color: $table-icon-color-hover;
 
     .#{$ns}-dark & {
-      box-shadow: inset 0 0 0 1px rgba($white, $pt-drop-shadow-opacity * 200%);
-      color: $pt-dark-icon-color-hover;
+      box-shadow: inset 0 0 0 1px $dark-header-icon-hover-shadow-color;
+      color: $table-dark-icon-color-hover;
     }
   }
 
   &.#{$ns}-popover-open .#{$ns}-icon {
-    background-color: $pt-icon-color-selected;
+    background-color: $table-icon-color-selected;
     box-shadow: none;
-    color: $white;
+    color: $header-icon-selected-text-color;
 
     .#{$ns}-dark & {
-      background-color: $pt-dark-icon-color-selected;
+      background-color: $table-dark-icon-color-selected;
       box-shadow: none;
-      color: $white;
+      color: $header-icon-selected-text-color;
     }
   }
 }
@@ -299,12 +256,12 @@ $dark-selectable-header-menu-selected-hover-background: menu-background(
   &.#{$ns}-editable-text {
     &::before {
       border-radius: 0;
-      bottom: -$cell-padding-vertical;
-      left: -$cell-padding-horizontal + $cell-border-width - 2px;
-      right: -$cell-padding-horizontal + $cell-border-width - 1px;
+      bottom: calc(-1 * $cell-padding-vertical);
+      left: calc(-1 * $cell-padding-horizontal + $cell-border-width - 2px);
+      right: calc(-1 * $cell-padding-horizontal + $cell-border-width - 1px);
       // The shorthand makes this hard to read.
       /* stylelint-disable-next-line declaration-block-no-redundant-longhand-properties */
-      top: -$cell-padding-vertical + $cell-border-width - 2px;
+      top: calc(-1 * $cell-padding-vertical + $cell-border-width - 2px);
     }
 
     &:not(.#{$ns}-editable-editing)::before {
@@ -313,18 +270,18 @@ $dark-selectable-header-menu-selected-hover-background: menu-background(
 
     &.#{$ns}-editable-editing {
       &::before {
-        bottom: -$cell-padding-vertical + 1px;
+        bottom: calc(-1 * $cell-padding-vertical + 1px);
         cursor: $select-text-cursor;
-        left: -$cell-padding-horizontal + $cell-border-width - 1px;
-        right: -$cell-padding-horizontal + $cell-border-width;
+        left: calc(-1 * $cell-padding-horizontal + $cell-border-width - 1px);
+        right: calc(-1 * $cell-padding-horizontal + $cell-border-width);
         // The shorthand makes this hard to read.
         /* stylelint-disable-next-line declaration-block-no-redundant-longhand-properties */
-        top: -$cell-padding-vertical + $cell-border-width - 1px;
+        top: calc(-1 * $cell-padding-vertical + $cell-border-width - 1px);
       }
 
       &.#{$ns}-table-editable-text {
         &::before {
-          left: $cell-border-width - 1px;
+          left: calc($cell-border-width - 1px);
           right: $cell-border-width;
         }
       }
@@ -333,11 +290,11 @@ $dark-selectable-header-menu-selected-hover-background: menu-background(
 
   .#{$ns}-table-column-name &.#{$ns}-editable-text {
     &::before {
-      bottom: -$cell-padding-vertical - 1px;
+      bottom: calc(-1 * $cell-padding-vertical - 1px);
     }
 
     &.#{$ns}-editable-editing::before {
-      bottom: -$cell-padding-vertical;
+      bottom: calc(-1 * $cell-padding-vertical);
     }
   }
 }
@@ -349,7 +306,7 @@ $dark-selectable-header-menu-selected-hover-background: menu-background(
 .#{$ns}-table-column-name {
   display: flex;
   flex-direction: column;
-  font-size: $pt-font-size;
+  font-size: $table-font-size;
   text-align: left;
 
   &[data-vertical-align] {
@@ -371,8 +328,8 @@ $dark-selectable-header-menu-selected-hover-background: menu-background(
 
 .#{$ns}-table-row-name {
   display: block;
-  font-size: $pt-font-size-small;
-  padding: 0 $pt-spacing;
+  font-size: $table-font-size-small;
+  padding: $row-header-padding;
   text-align: right;
 }
 
@@ -416,7 +373,7 @@ $dark-selectable-header-menu-selected-hover-background: menu-background(
 }
 
 .#{$ns}-table-header-content {
-  font-size: $pt-font-size;
+  font-size: $table-font-size;
   white-space: normal;
 
   // react-select does not conform to our naming scheme
@@ -437,7 +394,7 @@ $dark-selectable-header-menu-selected-hover-background: menu-background(
   }
 
   .Select-value {
-    right: -$cell-border-width;
+    right: calc(-1 * $cell-border-width);
   }
   /* stylelint-enable selector-class-pattern */
 }
@@ -457,7 +414,7 @@ $dark-selectable-header-menu-selected-hover-background: menu-background(
 
   .#{$ns}-table-column-name-text {
     @include cell-content-align-vertical;
-    padding: $pt-spacing * 2;
+    padding: calc($table-spacing * 2);
 
     .#{$ns}-skeleton {
       height: $column-name-text-skeleton-height;
