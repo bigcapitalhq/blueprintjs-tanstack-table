@@ -471,6 +471,23 @@ navigation are owned by the caller.
 | `minRowHeight` / `maxRowHeight` | `number` | `6` / `100` | Clamps for row resizing. |
 | `loadingOptions` | `TableLoadingOption[]` | `[]` | Renders skeleton placeholders: `CELLS`, `COLUMN_HEADERS`, `ROW_HEADERS`. |
 | `htmlProps` | `HTMLPropsRef<HTMLDivElement>` | — | Standard HTML attributes spread onto the table's outer container `<div>`; `className` is merged with the container classes, and `ref` points at the container (not the scroll viewport). |
+| `styleNonce` | `string` | — | CSP nonce for the inline stylesheet that links hovered rows across quadrants. |
+
+## Hover backgrounds
+
+Hovering a data cell tints the row across frozen and scrollable columns, including the row number
+and checkbox cells when shown. The cell under the pointer gets an additional tint. Row hover uses
+CSS `:has()`. Both tints layer over the existing background colors.
+
+Pass `htmlProps={{ className: 'ledger-table' }}` to scope the colors to one table. Set either color
+to `transparent` to disable its tint.
+
+```css
+.ledger-table {
+  --bp6-table-row-hover-background: rgb(33 93 176 / 8%);
+  --bp6-table-cell-hover-background: rgb(33 93 176 / 12%);
+}
+```
 
 ## Cell selection
 

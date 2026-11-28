@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { MutableRefObject, WheelEvent as ReactWheelEvent } from 'react';
 import { TABLE_QUADRANT_STACK } from '../common/classes.ts';
 import {
@@ -28,9 +28,11 @@ import { TableReorderGuides } from '../layers/TableReorderGuides.tsx';
 import { TableResizeGuides } from '../layers/TableResizeGuides.tsx';
 import { TableQuadrant } from './TableQuadrant.tsx';
 import { QuadrantType } from './quadrant-type.ts';
+import { getRowHoverStyles } from './row-hover.ts';
 
 export type TableQuadrantStackProps<TData extends BP_RowData> = BP_BodyPropsOptions<TData> & BP_RowExpanderOptions<TData> & {
   table: BP_TableInstance<TData>;
+  styleNonce?: string;
   renderRowDetail?: BP_RowDetailRenderer<TData>;
   rowHeaderWidth: number;
   /** Whether to render the row headers (the row-number column) and corner menu. */
@@ -65,6 +67,7 @@ export type TableQuadrantStackProps<TData extends BP_RowData> = BP_BodyPropsOpti
  */
 export function TableQuadrantStack<TData extends BP_RowData>({
   table,
+  styleNonce,
   renderRowDetail,
   getCellProps,
   rowExpanderButtonProps,
@@ -110,6 +113,18 @@ export function TableQuadrantStack<TData extends BP_RowData>({
     enableRowVirtualization: enableRowVirtualization ?? false,
     overscanRowCount: overscanRowCount ?? DEFAULT_OVERSCAN_ROW_COUNT,
   });
+
+  const tableId = useId();
+  // Encode the ID so it can be used in an unquoted selector in server-rendered CSS.
+  const hoverScope = `table${tableId.replace(/[^a-z0-9-]/gi, (character) =>
+    `_${character.charCodeAt(0).toString(16)}_`,
+  )}`;
+  const rowCount = table.getRowModel().rows.length;
+  const virtualRows = rowVirtualizer?.getVirtualItems();
+  const rowHoverStyles = useMemo(
+    () => getRowHoverStyles({ hoverScope, rowCount, frozenRowCount, virtualRows }),
+    [hoverScope, rowCount, frozenRowCount, virtualRows],
+  );
 
   const { contextValue, guideIndex, reorderingColumnId } = useColumnReorder(
     table,
@@ -278,7 +293,8 @@ export function TableQuadrantStack<TData extends BP_RowData>({
   };
 
   return (
-    <div ref={gridRef} className={TABLE_QUADRANT_STACK}>
+    <div ref={gridRef} className={TABLE_QUADRANT_STACK} data-table-hover-scope={hoverScope}>
+      {rowHoverStyles && <style nonce={styleNonce}>{rowHoverStyles}</style>}
       <TableColumnReorderContext.Provider value={contextValue}>
         <TableSelectionContext.Provider value={selection}>
           <TableQuadrant

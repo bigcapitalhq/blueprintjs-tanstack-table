@@ -39,6 +39,7 @@ export type TableContainerProps<TData extends BP_RowData> = HTMLPropsRef<HTMLDiv
     'enableRowVirtualization' | 'overscanRowCount'
   > & {
     table: BP_TableInstance<TData>;
+    styleNonce?: string;
     renderRowDetail?: BP_RowDetailRenderer<TData>;
     rowDetailHeight: number;
     /** Whether to render the row headers (the row-number column) and corner menu. */
@@ -67,6 +68,7 @@ export type TableContainerProps<TData extends BP_RowData> = HTMLPropsRef<HTMLDiv
 
 export function TableContainer<TData extends BP_RowData>({
   table,
+  styleNonce,
   renderRowDetail,
   getCellProps,
   rowExpanderButtonProps,
@@ -185,6 +187,7 @@ export function TableContainer<TData extends BP_RowData>({
     >
       <TableQuadrantStack
         table={table}
+        styleNonce={styleNonce}
         renderRowDetail={renderRowDetail}
         getCellProps={getCellProps}
         rowExpanderButtonProps={rowExpanderButtonProps}
