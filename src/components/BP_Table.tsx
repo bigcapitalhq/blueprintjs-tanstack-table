@@ -47,9 +47,9 @@ export type BP_TableProps<TData extends BP_RowData> =
     htmlProps?: HTMLPropsRef<HTMLDivElement>;
     /** CSP nonce for the stylesheet that links hovered rows across quadrants. */
     styleNonce?: string;
-    /** Tint the row under the pointer across quadrants. @default true */
+    /** Tint the row under the pointer across quadrants. @default false */
     enableRowHover?: boolean;
-    /** Tint the data cell under the pointer. @default true */
+    /** Tint the data cell under the pointer. @default false */
     enableCellHover?: boolean;
     /** Height of each body row, in pixels. @default 20 */
     rowHeight?: number;
@@ -276,8 +276,8 @@ const canExpandDetail = () => true;
 export function BP_Table<TData extends BP_RowData>({
   htmlProps,
   styleNonce,
-  enableRowHover = true,
-  enableCellHover = true,
+  enableRowHover = false,
+  enableCellHover = false,
   rowHeight = DEFAULT_ROW_HEIGHT,
   expandedRows,
   initialExpandedRows,

@@ -472,17 +472,15 @@ navigation are owned by the caller.
 | `loadingOptions` | `TableLoadingOption[]` | `[]` | Renders skeleton placeholders: `CELLS`, `COLUMN_HEADERS`, `ROW_HEADERS`. |
 | `htmlProps` | `HTMLPropsRef<HTMLDivElement>` | — | Standard HTML attributes spread onto the table's outer container `<div>`; `className` is merged with the container classes, and `ref` points at the container (not the scroll viewport). |
 | `styleNonce` | `string` | — | CSP nonce for the inline stylesheet that links hovered rows across quadrants. |
-| `enableRowHover` | `boolean` | `true` | Tint the row under the pointer across frozen and scrollable columns. |
-| `enableCellHover` | `boolean` | `true` | Tint the data cell under the pointer. |
+| `enableRowHover` | `boolean` | `false` | Tint the row under the pointer across frozen and scrollable columns. |
+| `enableCellHover` | `boolean` | `false` | Tint the data cell under the pointer. |
 
 ## Hover backgrounds
 
-Hovering a data cell tints the row across frozen and scrollable columns, including the row number
-and checkbox cells when shown. The cell under the pointer gets an additional tint. Row hover uses
-CSS `:has()`. Both tints layer over the existing background colors.
-
-Both effects are enabled by default. Pass `enableRowHover={false}` or `enableCellHover={false}` to
-disable that effect independently.
+Pass `enableRowHover` to tint the row across frozen and scrollable columns, including the row number
+and checkbox cells when shown. Pass `enableCellHover` to tint the data cell under the pointer. Both
+effects are off by default and can be enabled independently. Row hover uses CSS `:has()`. The tints
+layer over the existing background colors.
 
 Pass `htmlProps={{ className: 'ledger-table' }}` to scope the colors to one table. Set either color
 to `transparent` to disable its tint.
