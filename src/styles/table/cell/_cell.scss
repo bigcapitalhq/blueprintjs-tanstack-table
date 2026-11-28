@@ -78,6 +78,27 @@
   }
 }
 
+.#{$ns}-table-container {
+  --#{$ns}-table-default-row-hover-background: #{rgba($black, 0.04)};
+  --#{$ns}-table-default-cell-hover-background: #{rgba($black, 0.06)};
+  --#{$ns}-table-row-hover-image: none;
+
+  &.#{$ns}-dark,
+  .#{$ns}-dark & {
+    --#{$ns}-table-default-row-hover-background: #{rgba($white, 0.06)};
+    --#{$ns}-table-default-cell-hover-background: #{rgba($white, 0.1)};
+  }
+}
+
+@media (hover: hover) {
+  // Stack the cell tint over the row tint and the existing cell background.
+  .#{$ns}-table-body-cells:where([data-table-cell-hover]) > .#{$ns}-table-cell:not(:where(.#{$ns}-table-cell-ghost, .#{$ns}-loading)):hover {
+    background-image:
+      linear-gradient(var(--#{$ns}-table-cell-hover-background, var(--#{$ns}-table-default-cell-hover-background)) 0 0),
+      var(--#{$ns}-table-row-hover-image);
+  }
+}
+
 .#{$ns}-table-editable-name input {
   height: $cell-height; // fixed height for IE11
 }

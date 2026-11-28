@@ -45,6 +45,12 @@ export type BP_TableProps<TData extends BP_RowData> =
      * points at this container, not the scrollable viewport.
      */
     htmlProps?: HTMLPropsRef<HTMLDivElement>;
+    /** CSP nonce for the stylesheet that links hovered rows across quadrants. */
+    styleNonce?: string;
+    /** Tint the row under the pointer across quadrants. @default false */
+    enableRowHover?: boolean;
+    /** Tint the data cell under the pointer. @default false */
+    enableCellHover?: boolean;
     /** Height of each body row, in pixels. @default 20 */
     rowHeight?: number;
     /** Controlled expansion. Takes precedence over state.expanded. */
@@ -269,6 +275,9 @@ const canExpandDetail = () => true;
 
 export function BP_Table<TData extends BP_RowData>({
   htmlProps,
+  styleNonce,
+  enableRowHover = false,
+  enableCellHover = false,
   rowHeight = DEFAULT_ROW_HEIGHT,
   expandedRows,
   initialExpandedRows,
@@ -372,6 +381,9 @@ export function BP_Table<TData extends BP_RowData>({
   const container = (
     <TableContainer
       table={table}
+      styleNonce={styleNonce}
+      enableRowHover={enableRowHover}
+      enableCellHover={enableCellHover}
       rowHeight={rowHeight}
       renderRowDetail={renderRowDetail}
       getCellProps={getCellProps}

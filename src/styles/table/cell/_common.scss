@@ -43,7 +43,7 @@ $cell-transition-duration: $pt-transition-duration * 3;
     }
 
     .#{$ns}-dark &.#{$ns}-intent-#{$intent} {
-      background: rgba($color, $cell-background-color-opacity);
+      background-color: rgba($color, $cell-background-color-opacity);
       color: map.get($pt-dark-intent-text-colors, $intent);
     }
   }

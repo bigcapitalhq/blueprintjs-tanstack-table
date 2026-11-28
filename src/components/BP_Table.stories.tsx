@@ -84,6 +84,24 @@ export const Basic: Story = {
   ],
 };
 
+export const HoverBackgrounds: Story = {
+  args: {
+    data,
+    columns,
+    numFrozenColumns: 1,
+    enableRowHover: true,
+    enableCellHover: true,
+  },
+  argTypes: {
+    enableRowHover: { control: 'boolean' },
+    enableCellHover: { control: 'boolean' },
+  },
+  parameters: {
+    controls: { include: ['enableRowHover', 'enableCellHover'] },
+  },
+  decorators: Basic.decorators,
+};
+
 const biographies: Record<number, string> = {
   1: 'Ada Lovelace described how the Analytical Engine could calculate Bernoulli numbers.',
   2: 'Alan Turing used a simple abstract machine to explore which problems can be computed.',
