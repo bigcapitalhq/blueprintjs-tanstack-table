@@ -1,120 +1,106 @@
 // Copyright 2016 Palantir Technologies, Inc. All rights reserved.
 // Licensed under the Apache License, Version 2.0.
 
-@import "../common/variables";
-@import "./common";
-
 /*
 We use box shadows instead of borders since it makes the size and position
 calculations much more well-behaved. This mixin allows us to define the themes
 for all borders with minimal duplication. See the bottom of this file.
 */
-@mixin pt-table-borders-mixin($border-width, $frozen-border-width, $border-color) {
-  $border-right-default: $border-width 0 0 $border-color;
-  $border-bottom-default: 0 $border-width 0 $border-color;
-  $inset-border-right-default: inset (-$border-width) 0 0 $border-color;
-  $inset-border-bottom-default: inset 0 (-$border-width) 0 $border-color;
-  $inset-border-right-frozen: inset (-$frozen-border-width) 0 0 $border-color;
-  $inset-border-bottom-frozen: inset 0 (-$frozen-border-width) 0 $border-color;
-
+@mixin pt-table-borders-mixin($border-color) {
   .#{$ns}-table-container {
-    box-shadow: 0 0 0 $border-width $border-color;
+    box-shadow: 0 0 0 $cell-border-width $border-color;
   }
 
   .#{$ns}-table-header {
-    box-shadow: $border-bottom-default;
+    box-shadow: $border-bottom-default $border-color;
   }
 
   // Keep dividers inside cells at the edges of clipped quadrants.
   .#{$ns}-table-menu,
   .#{$ns}-table-row-selection-header-cell,
   .#{$ns}-table-cell {
-    box-shadow: $inset-border-bottom-default, $inset-border-right-default;
+    box-shadow: $inset-border-bottom-default $border-color, $inset-border-right-default $border-color;
   }
 
   .#{$ns}-table-horizontal-cell-divider {
-    box-shadow: inset 0 $border-width 0 $border-color;
-    height: $border-width;
+    box-shadow: inset 0 $cell-border-width 0 $border-color;
+    height: $cell-border-width;
   }
 
   .#{$ns}-table-column-headers .#{$ns}-table-header,
   .#{$ns}-table-row-headers .#{$ns}-table-header {
-    box-shadow: $inset-border-bottom-default, $inset-border-right-default;
+    box-shadow: $inset-border-bottom-default $border-color, $inset-border-right-default $border-color;
 
     &::before {
-      bottom: $border-width;
+      bottom: $cell-border-width;
       // hover shadow
-      right: $border-width;
+      right: $cell-border-width;
     }
   }
 
   .#{$ns}-table-body {
     .#{$ns}-table-last-in-row {
-      box-shadow: $inset-border-bottom-default, $border-right-default;
+      box-shadow: $inset-border-bottom-default $border-color, $border-right-default $border-color;
     }
 
     .#{$ns}-table-last-in-column {
-      box-shadow: $border-bottom-default, $inset-border-right-default;
+      box-shadow: $border-bottom-default $border-color, $inset-border-right-default $border-color;
     }
 
     .#{$ns}-table-last-in-row.#{$ns}-table-last-in-column {
-      box-shadow: $border-bottom-default, $border-right-default;
+      box-shadow: $border-bottom-default $border-color, $border-right-default $border-color;
     }
   }
 
   .#{$ns}-table-quadrant-top-left {
     .#{$ns}-table-cell {
       &.#{$ns}-table-last-in-row {
-        box-shadow: $inset-border-bottom-default, $inset-border-right-frozen;
+        box-shadow: $inset-border-bottom-default $border-color, $inset-border-right-frozen $border-color;
       }
 
       &.#{$ns}-table-last-in-column {
-        box-shadow: $inset-border-bottom-frozen, $inset-border-right-default;
+        box-shadow: $inset-border-bottom-frozen $border-color, $inset-border-right-default $border-color;
       }
 
       &.#{$ns}-table-last-in-column.#{$ns}-table-last-in-row {
-        box-shadow: $inset-border-bottom-frozen, $inset-border-right-frozen;
+        box-shadow: $inset-border-bottom-frozen $border-color, $inset-border-right-frozen $border-color;
       }
     }
 
     .#{$ns}-table-header {
       &.#{$ns}-table-last-in-row {
-        box-shadow: $inset-border-bottom-default, $inset-border-right-frozen;
+        box-shadow: $inset-border-bottom-default $border-color, $inset-border-right-frozen $border-color;
 
         &::before {
-          bottom: $border-width;
+          bottom: $cell-border-width;
           // hover shadow
-          right: $frozen-border-width;
+          right: $frozen-cell-border-width;
         }
       }
 
       &.#{$ns}-table-last-in-column {
-        box-shadow: $inset-border-bottom-frozen, $inset-border-right-default;
+        box-shadow: $inset-border-bottom-frozen $border-color, $inset-border-right-default $border-color;
 
         &::before {
-          bottom: $frozen-border-width;
+          bottom: $frozen-cell-border-width;
           // hover shadow
-          right: $border-width;
+          right: $cell-border-width;
         }
       }
     }
   }
 
   .#{$ns}-table-quadrant-left .#{$ns}-table-cell.#{$ns}-table-last-in-row {
-    box-shadow: $inset-border-bottom-default, $inset-border-right-frozen;
+    box-shadow: $inset-border-bottom-default $border-color, $inset-border-right-frozen $border-color;
   }
 
   .#{$ns}-table-quadrant-top .#{$ns}-table-cell.#{$ns}-table-last-in-column {
-    box-shadow: $inset-border-bottom-frozen, $inset-border-right-default;
+    box-shadow: $inset-border-bottom-frozen $border-color, $inset-border-right-default $border-color;
   }
 }
 
-@include pt-table-borders-mixin($cell-border-width, $frozen-cell-border-width, $cell-border-color);
+@include pt-table-borders-mixin($cell-border-color);
 
 .#{$ns}-dark {
-  @include pt-table-borders-mixin(
-    $cell-border-width,
-    $frozen-cell-border-width,
-    $dark-cell-border-color
-  );
+  @include pt-table-borders-mixin($dark-cell-border-color);
 }

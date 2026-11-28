@@ -2,58 +2,195 @@
 
 @import "@blueprintjs/colors/lib/scss/colors";
 @import "@blueprintjs/core/src/common/variables";
+@import "@blueprintjs/core/src/components/skeleton/common";
 
-// TODO: use Blueprint intents instead of duplicating...
-$pt-intent-colors: (
-  "primary": $pt-intent-primary,
-  "success": $pt-intent-success,
-  "warning": $pt-intent-warning,
-  "danger": $pt-intent-danger,
+// Resolve defaults at the point of use so overrides can be scoped to any table or cell.
+@function table-var($name, $fallback) {
+  @return var(--#{$ns}-table-#{$name}, #{$fallback});
+}
+
+@function menu-background($color) {
+  @return linear-gradient(90deg, transparent 0%, $color 50%);
+}
+
+// Blueprint defaults used across the table
+$table-spacing: table-var(spacing, $pt-spacing) !default;
+$table-font-size: table-var(font-size, $pt-font-size) !default;
+$table-font-size-small: table-var(font-size-small, $pt-font-size-small) !default;
+$table-font-family-monospace: table-var(font-family-monospace, $pt-font-family-monospace) !default;
+$table-border-radius: table-var(border-radius, $pt-border-radius) !default;
+$table-transition-duration: table-var(transition-duration, $pt-transition-duration) !default;
+$table-transition-ease: table-var(transition-ease, $pt-transition-ease) !default;
+$table-text-color-muted: table-var(text-color-muted, $pt-text-color-muted) !default;
+$table-dark-text-color-muted: table-var(dark-text-color-muted, $pt-dark-text-color-muted) !default;
+$table-text-color-disabled: table-var(text-color-disabled, $pt-text-color-disabled) !default;
+$table-dark-text-color-disabled: table-var(dark-text-color-disabled, $pt-dark-text-color-disabled) !default;
+$table-icon-color: table-var(icon-color, $pt-icon-color) !default;
+$table-dark-icon-color: table-var(dark-icon-color, $pt-dark-icon-color) !default;
+$table-icon-color-hover: table-var(icon-color-hover, $pt-icon-color-hover) !default;
+$table-dark-icon-color-hover: table-var(dark-icon-color-hover, $pt-dark-icon-color-hover) !default;
+$table-icon-color-selected: table-var(icon-color-selected, $pt-icon-color-selected) !default;
+$table-dark-icon-color-selected: table-var(dark-icon-color-selected, $pt-dark-icon-color-selected) !default;
+$table-intent-primary: table-var(intent-primary, $pt-intent-primary) !default;
+$table-overlay-z-index: table-var(overlay-z-index, $pt-z-index-overlay) !default;
+$table-skeleton-animation: table-var(skeleton-animation, $skeleton-animation) !default;
+
+// Table backgrounds
+$table-background-color: table-var(background-color, $light-gray5) !default;
+$dark-table-background-color: table-var(dark-background-color, $dark-gray4) !default;
+
+// Cells
+$cell-border-width: table-var(cell-border-width, 1px) !default;
+$frozen-cell-border-width: table-var(frozen-cell-border-width, calc($table-spacing * 0.75)) !default;
+$cell-padding-horizontal: table-var(cell-padding-horizontal, calc($table-spacing * 2)) !default;
+$cell-padding-vertical: table-var(cell-padding-vertical, 0px) !default;
+$cell-padding: table-var(cell-padding, $cell-padding-vertical $cell-padding-horizontal) !default;
+$cell-height: table-var(cell-height, calc($table-spacing * 5)) !default;
+$large-cell-height: table-var(large-cell-height, calc($table-spacing * 7.5)) !default;
+$cell-background-color: table-var(cell-background-color, $white) !default;
+$cell-background-color-opacity: table-var(cell-background-color-opacity, 0.1) !default;
+$cell-border-color: table-var(cell-border-color, $pt-divider-black) !default;
+$cell-text-color: table-var(cell-text-color, $pt-text-color) !default;
+$dark-cell-background-color: table-var(dark-cell-background-color, $dark-gray3) !default;
+$dark-cell-border-color: table-var(dark-cell-border-color, $pt-dark-divider-black) !default;
+$dark-cell-text-color: table-var(dark-cell-text-color, $pt-dark-text-color) !default;
+$cell-transition-duration: table-var(cell-transition-duration, calc($table-transition-duration * 3)) !default;
+
+$row-selected-color: table-var(row-selected-color, $table-intent-primary) !default;
+$dark-row-selected-color: table-var(dark-row-selected-color, $blue4) !default;
+
+// Cell intents
+$cell-intent-colors: (
+  "primary": $table-intent-primary,
+  "success": table-var(intent-success, $pt-intent-success),
+  "warning": table-var(intent-warning, $pt-intent-warning),
+  "danger": table-var(intent-danger, $pt-intent-danger),
+);
+@function cell-intent-text-color($intent, $color) {
+  @return table-var(intent-#{$intent}-text-color, $color);
+}
+
+$dark-cell-intent-text-colors: (
+  "primary": table-var(dark-intent-primary-text-color, $blue4),
+  "success": table-var(dark-intent-success-text-color, $green4),
+  "warning": table-var(dark-intent-warning-text-color, $orange4),
+  "danger": table-var(dark-intent-danger-text-color, $red4),
 );
 
-$pt-intent-text-colors: (
-  "primary": $pt-intent-primary,
-  "success": $pt-intent-success,
-  "warning": $pt-intent-warning,
-  "danger": $pt-intent-danger,
-);
+// Border shadow offsets (the border mixin supplies the theme color)
+$border-right-default: table-var(border-right-default, $cell-border-width 0 0) !default;
+$border-bottom-default: table-var(border-bottom-default, 0 $cell-border-width 0) !default;
+$inset-border-right-default: table-var(
+  inset-border-right-default,
+  inset calc(-1 * $cell-border-width) 0 0
+) !default;
+$inset-border-bottom-default: table-var(
+  inset-border-bottom-default,
+  inset 0 calc(-1 * $cell-border-width) 0
+) !default;
+$inset-border-right-frozen: table-var(
+  inset-border-right-frozen,
+  inset calc(-1 * $frozen-cell-border-width) 0 0
+) !default;
+$inset-border-bottom-frozen: table-var(
+  inset-border-bottom-frozen,
+  inset 0 calc(-1 * $frozen-cell-border-width) 0
+) !default;
 
-$pt-dark-intent-text-colors: (
-  "primary": $blue4,
-  "success": $green4,
-  "warning": $orange4,
-  "danger": $red4,
-);
+// Headers
+$column-header-min-height: table-var(column-header-min-height, calc($table-spacing * 7.5)) !default;
+$row-header-min-width: table-var(row-header-min-width, $column-header-min-height) !default;
+$row-header-padding: table-var(row-header-padding, 0 $table-spacing) !default;
+$header-background-color: table-var(header-background-color, $table-background-color) !default;
+$header-hover-background-color: table-var(header-hover-background-color, $light-gray3) !default;
+$column-header-text-color: table-var(column-header-text-color, $pt-text-color) !default;
+$column-name-text-skeleton-height: table-var(column-name-text-skeleton-height, calc($table-spacing * 2)) !default;
+$row-header-text-color: table-var(row-header-text-color, $table-text-color-muted) !default;
+$dark-header-background-color: table-var(dark-header-background-color, $dark-table-background-color) !default;
+$dark-header-hover-background-color: table-var(dark-header-hover-background-color, $dark-gray5) !default;
+$dark-column-header-text-color: table-var(dark-column-header-text-color, $pt-dark-text-color) !default;
+$dark-row-header-text-color: table-var(dark-row-header-text-color, $table-dark-text-color-muted) !default;
+$header-selected-background-color: table-var(header-selected-background-color, $table-intent-primary) !default;
+$interaction-bar-height: table-var(interaction-bar-height, calc($table-spacing * 5)) !default;
+$icon-margin: table-var(icon-margin, calc(($interaction-bar-height - $pt-icon-size-standard) * 0.5)) !default;
+$icon-offset: table-var(icon-offset, calc(($column-header-min-height - $pt-icon-size-standard) * 0.5)) !default;
 
-$cell-border-width: 1px !default;
+$header-icon-selected-text-color: table-var(header-icon-selected-text-color, $white) !default;
+$header-icon-shadow-color: table-var(header-icon-shadow-color, rgba($black, $pt-drop-shadow-opacity)) !default;
+$dark-header-icon-shadow-color: table-var(dark-header-icon-shadow-color, rgba($white, $pt-drop-shadow-opacity)) !default;
+$header-icon-hover-shadow-color: table-var(header-icon-hover-shadow-color, rgba($black, $pt-drop-shadow-opacity * 200%)) !default;
+$dark-header-icon-hover-shadow-color: table-var(dark-header-icon-hover-shadow-color, rgba($white, $pt-drop-shadow-opacity * 200%)) !default;
 
-/*
-Color aliases
-*/
+// Header menu gradients
+$header-menu-hover-background: table-var(
+  header-menu-hover-background,
+  menu-background($header-background-color)
+) !default;
+$dark-header-menu-hover-background: table-var(
+  dark-header-menu-hover-background,
+  menu-background($dark-header-background-color)
+) !default;
+$selectable-header-menu-hover-background: table-var(
+  selectable-header-menu-hover-background,
+  menu-background($header-hover-background-color)
+) !default;
+$selectable-header-menu-selected-background: table-var(
+  selectable-header-menu-selected-background,
+  menu-background(color-mix(in srgb, $header-selected-background-color 10%, $header-background-color))
+) !default;
+$selectable-header-menu-selected-hover-background: table-var(
+  selectable-header-menu-selected-hover-background,
+  menu-background(color-mix(in srgb, $header-selected-background-color 10%, $header-hover-background-color))
+) !default;
+$dark-selectable-header-menu-hover-background: table-var(
+  dark-selectable-header-menu-hover-background,
+  menu-background($dark-header-hover-background-color)
+) !default;
+$dark-selectable-header-menu-selected-background: table-var(
+  dark-selectable-header-menu-selected-background,
+  menu-background(color-mix(in srgb, $header-selected-background-color 10%, $dark-header-background-color))
+) !default;
+$dark-selectable-header-menu-selected-hover-background: table-var(
+  dark-selectable-header-menu-selected-hover-background,
+  menu-background(color-mix(in srgb, $header-selected-background-color 10%, $dark-header-hover-background-color))
+) !default;
 
-$table-background-color: $light-gray5 !default;
-$dark-table-background-color: $dark-gray4 !default;
+// Cursors
+$select-column-cursor: table-var(select-column-cursor, s-resize) !default;
+$select-row-cursor: table-var(select-row-cursor, e-resize) !default;
+$select-table-cursor: table-var(select-table-cursor, se-resize) !default;
+$select-cell-cursor: table-var(select-cell-cursor, cell) !default;
+$select-text-cursor: table-var(select-text-cursor, text) !default;
+$resize-vertical-cursor: table-var(resize-vertical-cursor, ew-resize) !default;
+$resize-horizontal-cursor: table-var(resize-horizontal-cursor, ns-resize) !default;
+$action-cursor: table-var(action-cursor, pointer) !default;
 
-/*
-Cursors
-*/
+// Resize and reorder handles
+$resize-handle-target-width: table-var(resize-handle-target-width, $table-spacing) !default;
+$resize-handle-width: table-var(resize-handle-width, calc($table-spacing * 0.75)) !default;
+$resize-handle-position-correction: table-var(resize-handle-position-correction, calc($table-spacing * -0.75)) !default;
+$resize-handle-padding: table-var(resize-handle-padding, calc($table-spacing * 0.5)) !default;
+$resize-handle-color: table-var(resize-handle-color, $table-intent-primary) !default;
+$resize-handle-dragging-color: table-var(resize-handle-dragging-color, $table-intent-primary) !default;
+$reorder-handle-width: table-var(reorder-handle-width, calc($table-spacing * 5.5)) !default;
 
-// Selecting
-$select-column-cursor: s-resize !default;
-$select-row-cursor: e-resize !default;
-$select-table-cursor: se-resize !default;
-$select-cell-cursor: cell !default;
-$select-text-cursor: text !default;
+// Regions
+$focus-region-color: table-var(focus-region-color, $blue3) !default;
+$region-default-color: table-var(region-default-color, $gray3) !default;
+$region-selected-color: table-var(region-selected-color, $table-intent-primary) !default;
+$dark-region-selected-color: table-var(dark-region-selected-color, $blue4) !default;
 
-// Resizing
-$resize-vertical-cursor: ew-resize !default;
-$resize-horizontal-cursor: ns-resize !default;
-
-// Actions
-$action-cursor: pointer !default;
-
-/*
-Z-index layers
-*/
-$region-layer-z-index: $pt-z-index-overlay !default;
-$interactive-cell-z-index: $pt-z-index-overlay + 1 !default;
+// Stacking order
+$region-layer-z-index: table-var(region-layer-z-index, $table-overlay-z-index) !default;
+$interactive-cell-z-index: table-var(interactive-cell-z-index, calc($table-overlay-z-index + 1)) !default;
+$body-z-index: table-var(body-z-index, $pt-z-index-content) !default;
+$column-z-index: table-var(column-z-index, calc($body-z-index + 1)) !default;
+$row-z-index: table-var(row-z-index, calc($column-z-index + 1)) !default;
+$menu-z-index: table-var(menu-z-index, calc($row-z-index + 1)) !default;
+$table-quadrant-z-index-main: table-var(quadrant-z-index-main, 0) !default;
+$table-quadrant-z-index-top: table-var(quadrant-z-index-top, calc($table-quadrant-z-index-main + 1)) !default;
+$table-quadrant-z-index-left: table-var(quadrant-z-index-left, calc($table-quadrant-z-index-top + 1)) !default;
+$table-quadrant-z-index-top-left: table-var(
+  quadrant-z-index-top-left,
+  calc($table-quadrant-z-index-left + 1)
+) !default;

@@ -475,6 +475,25 @@ navigation are owned by the caller.
 | `enableRowHover` | `boolean` | `false` | Tint the row under the pointer across frozen and scrollable columns. |
 | `enableCellHover` | `boolean` | `false` | Tint the data cell under the pointer. |
 
+## Table styling
+
+Set `--bp6-table-*` CSS custom properties on `:root` for all tables, or pass
+`htmlProps={{ className: 'ledger-table' }}` to scope overrides to a single table.
+The built stylesheet uses Blueprint defaults for any properties you omit.
+
+```css
+.ledger-table {
+  --bp6-table-header-background-color: #eef4fb;
+  --bp6-table-dark-header-background-color: #25344a;
+  --bp6-table-cell-padding-horizontal: 12px;
+  --bp6-table-cell-border-width: 2px;
+}
+```
+
+The [shared Sass variables](src/styles/table/common/_variables.scss) list the property names
+and their fallbacks. Use the `rowHeight` prop to change the row height used by table layout
+and virtualization.
+
 ## Hover backgrounds
 
 Pass `enableRowHover` to tint the row across frozen and scrollable columns, including the row number
