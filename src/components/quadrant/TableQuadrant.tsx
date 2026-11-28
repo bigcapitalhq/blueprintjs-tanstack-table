@@ -43,6 +43,7 @@ import { QuadrantType } from './quadrant-type.ts';
 export type TableQuadrantProps<TData extends BP_RowData> = BP_BodyPropsOptions<TData> & BP_RowExpanderOptions<TData> & {
   quadrantType: QuadrantType;
   table: BP_TableInstance<TData>;
+  enableCellHover: boolean;
   renderRowDetail?: BP_RowDetailRenderer<TData>;
   rowHeaderWidth: number;
   /** Whether to render the row headers (the row-number column) and corner menu. */
@@ -101,6 +102,7 @@ function quadrantCssClass(quadrantType: QuadrantType) {
 export function TableQuadrant<TData extends BP_RowData>({
   quadrantType,
   table,
+  enableCellHover,
   renderRowDetail,
   getCellProps,
   rowExpanderButtonProps,
@@ -145,6 +147,7 @@ export function TableQuadrant<TData extends BP_RowData>({
   const renderBody = (offsetTop: number, offsetLeft: number) => (
     <TableBody
       table={table}
+      enableCellHover={enableCellHover}
       renderRowDetail={renderRowDetail}
       getCellProps={getCellProps}
       rowExpanderButtonProps={rowExpanderButtonProps}

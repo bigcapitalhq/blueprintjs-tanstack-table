@@ -32,6 +32,7 @@ import { useTableSelection } from '../common/table-selection-context.ts';
 
 export type TableBodyProps<TData extends BP_RowData> = HTMLPropsRef<HTMLDivElement> & BP_BodyPropsOptions<TData> & BP_RowExpanderOptions<TData> & {
   table: BP_TableInstance<TData>;
+  enableCellHover: boolean;
   renderRowDetail?: BP_RowDetailRenderer<TData>;
   /** Which column region this body renders: frozen ("start") or scrollable ("center"). */
   columnRegion: ColumnRegion;
@@ -57,6 +58,7 @@ export type TableBodyProps<TData extends BP_RowData> = HTMLPropsRef<HTMLDivEleme
  */
 export function TableBody<TData extends BP_RowData>({
   table,
+  enableCellHover,
   renderRowDetail,
   getCellProps,
   rowExpanderButtonProps,
@@ -114,7 +116,7 @@ export function TableBody<TData extends BP_RowData>({
             mouseEvent == null ? undefined : selection?.renderBodyContextMenu(mouseEvent)
           }
         >
-          <div className={TABLE_BODY_CELLS}>
+          <div className={TABLE_BODY_CELLS} data-table-cell-hover={enableCellHover || undefined}>
             {renderedRowIndices.map((rowIndex) => {
               const row = rows[rowIndex];
               if (row == null) {

@@ -33,6 +33,8 @@ import { getRowHoverStyles } from './row-hover.ts';
 export type TableQuadrantStackProps<TData extends BP_RowData> = BP_BodyPropsOptions<TData> & BP_RowExpanderOptions<TData> & {
   table: BP_TableInstance<TData>;
   styleNonce?: string;
+  enableRowHover: boolean;
+  enableCellHover: boolean;
   renderRowDetail?: BP_RowDetailRenderer<TData>;
   rowHeaderWidth: number;
   /** Whether to render the row headers (the row-number column) and corner menu. */
@@ -68,6 +70,8 @@ export type TableQuadrantStackProps<TData extends BP_RowData> = BP_BodyPropsOpti
 export function TableQuadrantStack<TData extends BP_RowData>({
   table,
   styleNonce,
+  enableRowHover,
+  enableCellHover,
   renderRowDetail,
   getCellProps,
   rowExpanderButtonProps,
@@ -122,8 +126,8 @@ export function TableQuadrantStack<TData extends BP_RowData>({
   const rowCount = table.getRowModel().rows.length;
   const virtualRows = rowVirtualizer?.getVirtualItems();
   const rowHoverStyles = useMemo(
-    () => getRowHoverStyles({ hoverScope, rowCount, frozenRowCount, virtualRows }),
-    [hoverScope, rowCount, frozenRowCount, virtualRows],
+    () => enableRowHover ? getRowHoverStyles({ hoverScope, rowCount, frozenRowCount, virtualRows }) : undefined,
+    [enableRowHover, hoverScope, rowCount, frozenRowCount, virtualRows],
   );
 
   const { contextValue, guideIndex, reorderingColumnId } = useColumnReorder(
@@ -275,6 +279,7 @@ export function TableQuadrantStack<TData extends BP_RowData>({
 
   const baseQuadrantProps = {
     table,
+    enableCellHover,
     renderRowDetail,
     getCellProps,
     rowExpanderButtonProps,
@@ -293,7 +298,11 @@ export function TableQuadrantStack<TData extends BP_RowData>({
   };
 
   return (
-    <div ref={gridRef} className={TABLE_QUADRANT_STACK} data-table-hover-scope={hoverScope}>
+    <div
+      ref={gridRef}
+      className={TABLE_QUADRANT_STACK}
+      data-table-hover-scope={enableRowHover ? hoverScope : undefined}
+    >
       {rowHoverStyles && <style nonce={styleNonce}>{rowHoverStyles}</style>}
       <TableColumnReorderContext.Provider value={contextValue}>
         <TableSelectionContext.Provider value={selection}>
