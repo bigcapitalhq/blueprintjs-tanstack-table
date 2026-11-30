@@ -908,3 +908,63 @@ export const FrozenColumnsWithGhostCells: Story = {
     );
   },
 };
+
+export const AutoHeight: Story = {
+  args: {
+    data: wideData.slice(0, 60),
+    columns: wideColumns,
+    autoHeight: true,
+    numFrozenColumns: 1,
+    numFrozenRows: 1,
+    enableFocusedCell: true,
+    enableRowHover: true,
+    enableColumnReordering: true,
+  },
+  decorators: [
+    (Story) => (
+      <div className="bp-table-demo-auto-height">
+        <p className="bp-table-demo-hint">
+          The table has no fixed viewport height: every row is rendered, the page scrolls, and the
+          column headers plus the frozen row stay pinned to the top while the table is in view.
+          Horizontal scrolling still happens inside the table so the frozen column stays put.
+        </p>
+        <Story />
+        <p className="bp-table-demo-hint">
+          End of the auto-height table. Keep scrolling the page to compare how the sticky headers
+          release once the table leaves the viewport.
+        </p>
+      </div>
+    ),
+  ],
+};
+
+export const AutoHeightVirtualized: Story = {
+  args: {
+    data: virtualizedWideData,
+    columns: wideColumns,
+    autoHeight: true,
+    enableRowVirtualization: true,
+    overscanRowCount: 10,
+    numFrozenColumns: 1,
+    numFrozenRows: 1,
+    enableFocusedCell: true,
+    enableRowHover: true,
+  },
+  decorators: [
+    (Story) => (
+      <div className="bp-table-demo-auto-height">
+        <p className="bp-table-demo-hint">
+          10,000 rows with <code>autoHeight</code> and <code>enableRowVirtualization</code>: the
+          table reserves the full height of every row for the page scrollbar, but only the rows near
+          the viewport are rendered. The virtualizer follows the page scroll rather than an internal
+          table scrollbar, and the headers plus the frozen row stay pinned to the top.
+        </p>
+        <Story />
+        <p className="bp-table-demo-hint">
+          End of the virtualized auto-height table. Check the row numbers on the left and the
+          sticky header while scrolling; the DOM only contains a small window of rows.
+        </p>
+      </div>
+    ),
+  ],
+};

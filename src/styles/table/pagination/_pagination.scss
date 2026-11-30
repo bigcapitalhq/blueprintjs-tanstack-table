@@ -13,6 +13,16 @@
   > .#{$ns}-table-container {
     flex: 1 1 auto;
   }
+
+  // Auto-height tables size themselves by their rows, and the pagination bar
+  // follows them in the page flow.
+  &.#{$ns}-table-pagination-layout-auto-height {
+    height: auto;
+
+    > .#{$ns}-table-container {
+      flex: 0 0 auto;
+    }
+  }
 }
 
 .#{$ns}-table-pagination-bar {

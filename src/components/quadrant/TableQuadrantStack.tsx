@@ -1,6 +1,6 @@
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { MutableRefObject, WheelEvent as ReactWheelEvent } from 'react';
-import { TABLE_QUADRANT_STACK } from '../common/classes.ts';
+import { TABLE_AUTO_HEIGHT_STICKY_HEADER, TABLE_QUADRANT_STACK } from '../common/classes.ts';
 import {
   getFrozenColumnsWidth,
   getFrozenRowCount,
@@ -33,6 +33,8 @@ import { getRowHoverStyles } from './row-hover.ts';
 export type TableQuadrantStackProps<TData extends BP_RowData> = BP_BodyPropsOptions<TData> & BP_RowExpanderOptions<TData> & {
   table: BP_TableInstance<TData>;
   styleNonce?: string;
+  /** Grow the stack to fit every row and let the page scroll vertically. */
+  autoHeight?: boolean;
   enableRowHover: boolean;
   enableCellHover: boolean;
   renderRowDetail?: BP_RowDetailRenderer<TData>;
@@ -70,6 +72,7 @@ export type TableQuadrantStackProps<TData extends BP_RowData> = BP_BodyPropsOpti
 export function TableQuadrantStack<TData extends BP_RowData>({
   table,
   styleNonce,
+  autoHeight = false,
   enableRowHover,
   enableCellHover,
   renderRowDetail,
@@ -115,6 +118,7 @@ export function TableQuadrantStack<TData extends BP_RowData>({
     getRowHeight: rowResizing.getRowSpanHeight,
     scrollContainerRef,
     enableRowVirtualization: enableRowVirtualization ?? false,
+    autoHeight,
     overscanRowCount: overscanRowCount ?? DEFAULT_OVERSCAN_ROW_COUNT,
   });
 
@@ -297,6 +301,54 @@ export function TableQuadrantStack<TData extends BP_RowData>({
     ghosts,
   };
 
+  const topQuadrant = (
+    <TableQuadrant
+      {...baseQuadrantProps}
+      quadrantType={QuadrantType.TOP}
+      columnHeaderMeasureRef={columnHeaderMeasureRef}
+      scrollContainerRef={topScrollContainerRef}
+      onWheel={handleFrozenQuadrantWheel}
+      style={{
+        height: topQuadrantHeight,
+        left: chromeWidth,
+        right: scrollBarThickness.vertical,
+      }}
+    />
+  );
+
+  const topLeftQuadrant = (
+    <TableQuadrant
+      {...baseQuadrantProps}
+      quadrantType={QuadrantType.TOP_LEFT}
+      scrollContainerRef={topLeftScrollContainerRef}
+      onWheel={handleFrozenQuadrantWheel}
+      style={{ height: topQuadrantHeight, width: leftQuadrantWidth }}
+    />
+  );
+
+  const mainQuadrant = (
+    <TableQuadrant
+      {...baseQuadrantProps}
+      quadrantType={QuadrantType.MAIN}
+      scrollContainerRef={scrollContainerRef}
+      onScroll={handleMainScroll}
+    />
+  );
+
+  const leftQuadrant = (
+    <TableQuadrant
+      {...baseQuadrantProps}
+      quadrantType={QuadrantType.LEFT}
+      scrollContainerRef={leftScrollContainerRef}
+      onWheel={handleFrozenQuadrantWheel}
+      style={{
+        bottom: scrollBarThickness.horizontal,
+        top: columnHeaderHeight,
+        width: leftQuadrantWidth,
+      }}
+    />
+  );
+
   return (
     <div
       ref={gridRef}
@@ -306,42 +358,26 @@ export function TableQuadrantStack<TData extends BP_RowData>({
       {rowHoverStyles && <style nonce={styleNonce}>{rowHoverStyles}</style>}
       <TableColumnReorderContext.Provider value={contextValue}>
         <TableSelectionContext.Provider value={selection}>
-          <TableQuadrant
-            {...baseQuadrantProps}
-            quadrantType={QuadrantType.MAIN}
-            scrollContainerRef={scrollContainerRef}
-            onScroll={handleMainScroll}
-          />
-          <TableQuadrant
-            {...baseQuadrantProps}
-            quadrantType={QuadrantType.TOP}
-            columnHeaderMeasureRef={columnHeaderMeasureRef}
-            scrollContainerRef={topScrollContainerRef}
-            onWheel={handleFrozenQuadrantWheel}
-            style={{
-              height: topQuadrantHeight,
-              left: chromeWidth,
-              right: scrollBarThickness.vertical,
-            }}
-          />
-          <TableQuadrant
-            {...baseQuadrantProps}
-            quadrantType={QuadrantType.LEFT}
-            scrollContainerRef={leftScrollContainerRef}
-            onWheel={handleFrozenQuadrantWheel}
-            style={{
-              bottom: scrollBarThickness.horizontal,
-              top: columnHeaderHeight,
-              width: leftQuadrantWidth,
-            }}
-          />
-          <TableQuadrant
-            {...baseQuadrantProps}
-            quadrantType={QuadrantType.TOP_LEFT}
-            scrollContainerRef={topLeftScrollContainerRef}
-            onWheel={handleFrozenQuadrantWheel}
-            style={{ height: topQuadrantHeight, width: leftQuadrantWidth }}
-          />
+          {autoHeight ? (
+            // In auto-height mode the stack follows the document flow: the
+            // sticky wrapper reserves the header band but is pulled back out of
+            // the flow, so the main quadrant starts at the top. The wrapper
+            // sticks to the viewport top while the table is in view.
+            <div
+              className={TABLE_AUTO_HEIGHT_STICKY_HEADER}
+              style={{
+                height: topQuadrantHeight,
+                marginBottom: -topQuadrantHeight,
+              }}
+            >
+              {topQuadrant}
+              {topLeftQuadrant}
+            </div>
+          ) : null}
+          {mainQuadrant}
+          {autoHeight ? null : topQuadrant}
+          {leftQuadrant}
+          {autoHeight ? null : topLeftQuadrant}
           <TableResizeGuides
             table={table}
             rowHeaderWidth={chromeWidth}

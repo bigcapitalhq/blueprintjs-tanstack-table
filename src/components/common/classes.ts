@@ -2,6 +2,8 @@ import { Classes } from "@blueprintjs/core";
 
 const NS = Classes.getClassNamespace();
 
+export const TABLE_AUTO_HEIGHT = `${NS}-table-auto-height`;
+export const TABLE_AUTO_HEIGHT_STICKY_HEADER = `${NS}-table-auto-height-sticky-header`;
 export const TABLE_BODY_CELLS = `${NS}-table-body-cells`;
 export const TABLE_BODY_SCROLLING_INDICATOR_OVERLAY = `${NS}-table-body-scrolling-indicator-overlay`;
 export const TABLE_BODY_IS_SCROLLING_TOP = `${NS}-table-body-is-scrolling-top`;
@@ -55,6 +57,7 @@ export const TABLE_PAGINATION_BAR = `${NS}-table-pagination-bar`;
 export const TABLE_PAGINATION_BAR_CONTROLS = `${NS}-table-pagination-bar-controls`;
 export const TABLE_PAGINATION_BAR_TEXT = `${NS}-table-pagination-bar-text`;
 export const TABLE_PAGINATION_LAYOUT = `${NS}-table-pagination-layout`;
+export const TABLE_PAGINATION_LAYOUT_AUTO_HEIGHT = `${NS}-table-pagination-layout-auto-height`;
 export const TABLE_POPOVER_WHITESPACE_NORMAL = `${NS}-table-popover-whitespace-normal`;
 export const TABLE_POPOVER_WHITESPACE_PRE = `${NS}-table-popover-whitespace-pre`;
 export const TABLE_QUADRANT = `${NS}-table-quadrant`;

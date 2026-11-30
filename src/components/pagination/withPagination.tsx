@@ -6,11 +6,15 @@ import {
   type PaginationState,
   type Updater,
 } from '@tanstack/react-table';
+import classNames from 'classnames';
 import { useCallback, useEffect, useMemo, useState, type ComponentType } from 'react';
 import { DEFAULT_BP_TABLE_FEATURES } from '../../hooks/use-bp-table-instance.ts';
 import type { BP_RowData } from '../../types.ts';
 import type { BP_TableProps } from '../BP_Table.tsx';
-import { TABLE_PAGINATION_LAYOUT } from '../common/classes.ts';
+import {
+  TABLE_PAGINATION_LAYOUT,
+  TABLE_PAGINATION_LAYOUT_AUTO_HEIGHT,
+} from '../common/classes.ts';
 import { DEFAULT_PAGE_SIZE } from './constants.ts';
 import { PaginationRowCountContext } from './pagination-row-count-context.ts';
 import { TablePaginationBar, type PaginationControlProps } from './TablePaginationBar.tsx';
@@ -190,7 +194,12 @@ export function withPagination<TData extends BP_RowData>(
     );
 
     return (
-      <div className={TABLE_PAGINATION_LAYOUT}>
+      <div
+        className={classNames(
+          TABLE_PAGINATION_LAYOUT,
+          tableProps.autoHeight ? TABLE_PAGINATION_LAYOUT_AUTO_HEIGHT : undefined,
+        )}
+      >
         <PaginationRowCountContext.Provider value={countExpandedRows ? setExpandedRowCount : undefined}>
           <TableComponent
             {...tableProps}

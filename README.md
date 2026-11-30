@@ -30,7 +30,7 @@ A Blueprint.js-styled data table for React, built on [TanStack Table v9](https:/
 
 ### Performance & data
 
-- **Row virtualization** — only the visible rows (plus an overscan buffer) are rendered, so the table scales to tens of thousands of rows (`enableRowVirtualization`, `overscanRowCount`).
+- **Row virtualization** — only the visible rows (plus an overscan buffer) are rendered, so the table scales to tens of thousands of rows (`enableRowVirtualization`, `overscanRowCount`). Virtualization follows the page scroll in `autoHeight` mode.
 - **Full TanStack Table v9 option pass-through** — `columns`, `data`, `state`, `on*Change` callbacks, and every other table option are forwarded to `useReactTable`.
 - **Loading skeletons** — render skeleton placeholders in the cells, column headers, and/or row headers (`loadingOptions`).
 - **Column `meta` classnames** — style individual columns' outer body and header cells via `meta.bodyCellClassName` / `meta.headCellClassName`, or their inner content wrappers via `meta.bodyCellInnerClassName` / `meta.headCellInnerClassName`.
@@ -78,7 +78,7 @@ npm run storybook
 npm run dev
 ```
 
-Storybook is the primary way to explore the component: it contains stories for the basic table, column groups, loading states, ghost cells, focus & selection, checkbox row selection, sorting (controlled and uncontrolled), virtualization with 10,000 rows, column visibility, row resizing (controlled and uncontrolled), and editable cells.
+Storybook is the primary way to explore the component: it contains stories for the basic table, column groups, loading states, ghost cells, focus & selection, checkbox row selection, sorting (controlled and uncontrolled), virtualization with 10,000 rows, auto height (with and without virtualization), column visibility, row resizing (controlled and uncontrolled), and editable cells.
 
 ## Basic usage
 
@@ -449,6 +449,7 @@ navigation are owned by the caller.
 | `enableFocusedCell` | `boolean` | `false` | Focused cell with keyboard navigation and selection (arrow keys, Shift+arrows, Tab, Cmd/Ctrl+A, Escape). |
 | `enableCopyOnSelect` | `boolean` | `false` | Press Ctrl+C (Cmd+C on macOS) to copy the selected cells for pasting into Google Sheets or Excel. |
 | `enableGhostCells` | `boolean` | `false` | Fill leftover viewport space with empty cells (body, column headers, row headers) when the content doesn't overflow; scrolling is disabled on filled axes. |
+| `autoHeight` | `boolean` | `false` | Grow the container to the full height of its rows and let the page scroll vertically. Column headers and frozen rows stick to the top of the viewport. |
 | `bodyContextMenuRenderer` | `(context: BP_MenuContext<TData>) => ReactElement \| null \| undefined` | — | Render a custom context menu when right-clicking a body cell. |
 | `enableBodyContextMenu` | `boolean` | `true` when a renderer is set | Whether the body context menu is enabled. |
 | `onFocusedCell` | `(cell: FocusedCellCoordinates) => void` | — | Fires when the focused cell changes. The focused cell is the active cell of TanStack's cell selection feature; it is not controllable directly. |
@@ -460,7 +461,7 @@ navigation are owned by the caller.
 | `rowSelection` | `BP_RowSelectionState` | — | Controlled row selection (`true` = selected). Convenience alias for `state.rowSelection`. |
 | `defaultRowSelection` | `BP_RowSelectionState` | — | Initial row selection for the uncontrolled mode; falls back to `initialState.rowSelection`. |
 | `onRowSelectionChange` | `(selection) => void` | — | Fires whenever the row selection changes, in both the controlled and uncontrolled modes. |
-| `enableRowVirtualization` | `boolean` | `false` | Render only visible rows (plus overscan) — scales to very large data sets. |
+| `enableRowVirtualization` | `boolean` | `false` | Render only visible rows (plus overscan) — scales to very large data sets. Follows the page scroll when `autoHeight` is enabled. |
 | `numFrozenColumns` | `number` | `0` | Freeze the leftmost N columns in place while the rest scroll; derived from the current column order and visibility. |
 | `numFrozenRows` | `number` | `0` | Freeze the topmost N rows in place while the rest scroll; derived from the current row model (so it follows sorting). |
 | `overscanRowCount` | `number` | `5` | Rows rendered above/below the viewport when virtualizing. |
@@ -493,6 +494,33 @@ The built stylesheet uses Blueprint defaults for any properties you omit.
 The [shared Sass variables](src/styles/table/common/_variables.scss) list the property names
 and their fallbacks. Use the `rowHeight` prop to change the row height used by table layout
 and virtualization.
+
+## Auto height
+
+By default the table fills its parent with a fixed-height viewport and scrolls internally. Pass
+`autoHeight` to size the container to the full height of its rows instead and let the page (or the
+nearest scrolling ancestor) scroll vertically:
+
+```tsx
+<BP_Table data={rows} columns={columns} autoHeight />
+```
+
+The column headers and any frozen rows (`numFrozenRows`) are rendered in a sticky wrapper, so they
+remain pinned to the top of the viewport while the table is in view. If your app has fixed chrome
+above the table, offset the sticky headers with the `--bp6-table-sticky-header-top` CSS custom
+property:
+
+```css
+.ledger-table {
+  --bp6-table-sticky-header-top: 56px;
+}
+```
+
+Horizontal scrolling still happens inside the table, which keeps frozen columns
+(`numFrozenColumns`) working as usual. Row virtualization (`enableRowVirtualization`) composes with
+auto height: the virtualizer follows the page scroll and renders only the rows near the viewport,
+while the table still reserves the full height of all rows. The mode also composes with
+`withPagination`: each page renders at its natural height and the pagination bar follows it.
 
 ## Hover backgrounds
 
@@ -585,8 +613,11 @@ Things worth knowing:
 | `FrozenColumnsAndRows` | Frozen columns and rows with focus, selection, resizing, and cross-boundary reordering. |
 | `FrozenColumnsVirtualized` | 10,000 rows with frozen columns/rows and row virtualization. |
 | `FrozenColumnsWithGhostCells` | Ghost cells filling the leftover space around frozen rows/columns. |
+| `AutoHeight` | Natural table height with the page scrolling and sticky headers/frozen rows. |
+| `AutoHeightVirtualized` | 10,000 rows with `autoHeight`, row virtualization following the page scroll, and sticky headers. |
 | `Pagination/ClientSide` | `withPagination(BP_Table)` slicing 240 rows client-side, with sorting (resets to page 1) and page-size control. |
 | `Pagination/WithVirtualization` | Paginated pages of a 10,000-row data set, virtualized within the current page. |
+| `Pagination/AutoHeight` | Paginated pages rendered at natural height with the page scrolling. |
 | `Pagination/ManualPagination` | Server-side pagination with `manualPagination`, `pageCount` / `rowCount`, and controlled state. |
 
 ## Scripts

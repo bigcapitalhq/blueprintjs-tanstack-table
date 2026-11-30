@@ -96,3 +96,47 @@
     min-width: 1px;
   }
 }
+
+/*
+ * Opt-in auto-height mode: the table grows to the full height of its rows and
+ * the page (or nearest scrolling ancestor) scrolls vertically instead of the
+ * table body. The top quadrants are moved into a sticky wrapper so the column
+ * headers and frozen rows stay pinned while the table is in view; the wrapper
+ * is pulled back out of the flow so the main quadrant still starts at the top
+ * of the stack. Horizontal scrolling remains inside the table, which keeps the
+ * frozen columns working as usual.
+ */
+.#{$ns}-table-container.#{$ns}-table-auto-height {
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  overflow: visible;
+
+  .#{$ns}-table-quadrant-stack {
+    flex-direction: column;
+    height: auto;
+  }
+
+  .#{$ns}-table-auto-height-sticky-header {
+    flex: 0 0 auto;
+    position: sticky;
+    // Allow apps with fixed chrome to push the headers below it.
+    top: var(--#{$ns}-table-sticky-header-top, 0);
+    z-index: $table-quadrant-z-index-top-left;
+  }
+
+  .#{$ns}-table-quadrant-main {
+    flex: 0 0 auto;
+    height: auto;
+
+    > .#{$ns}-table-quadrant-scroll-container {
+      height: auto;
+      inset: auto;
+      overflow-x: auto;
+      // Vertical scrolling belongs to the page in this mode; the scroll
+      // container still clips its own horizontal overflow.
+      overflow-y: hidden;
+      position: relative;
+    }
+  }
+}

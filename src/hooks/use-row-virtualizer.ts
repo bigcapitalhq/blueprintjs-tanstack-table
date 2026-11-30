@@ -1,5 +1,5 @@
-import { useVirtualizer, type Virtualizer } from '@tanstack/react-virtual';
-import { useLayoutEffect, type MutableRefObject } from 'react';
+import { useVirtualizer, type Rect, type Virtualizer } from '@tanstack/react-virtual';
+import { useLayoutEffect, useMemo, type MutableRefObject } from 'react';
 import type { BP_RowData, BP_TableInstance } from '../types.ts';
 
 export const DEFAULT_OVERSCAN_ROW_COUNT = 5;
@@ -18,8 +18,82 @@ export type RowVirtualizerOptions<TData extends BP_RowData> = {
   getRowHeight: (index: number) => number;
   scrollContainerRef: MutableRefObject<HTMLDivElement | null>;
   enableRowVirtualization: boolean;
+  /** Whether the table grows with its rows and scrolls the page vertically. */
+  autoHeight?: boolean;
   overscanRowCount: number;
 };
+
+/**
+ * Observers for auto-height mode. The table no longer scrolls vertically on
+ * its own, so the row virtualizer is fed the page scroll position instead:
+ * `scrollMargin` puts measurements in the table's content coordinate space,
+ * and shifting them by the viewport's top edge (which is what
+ * `getBoundingClientRect().top` gives us) yields the rows currently in view.
+ */
+function useAutoHeightVirtualizerObservers(
+  scrollContainerRef: MutableRefObject<HTMLDivElement | null>,
+  enabled: boolean,
+) {
+  return useMemo(() => {
+    if (!enabled) {
+      return undefined;
+    }
+
+    const observeRect = (
+      _instance: Virtualizer<HTMLDivElement, HTMLDivElement>,
+      callback: (rect: Rect) => void,
+    ) => {
+      const notify = () => {
+        const element = scrollContainerRef.current;
+        if (element == null) {
+          return;
+        }
+        callback({ height: window.innerHeight, width: element.clientWidth });
+      };
+      notify();
+
+      const resizeObserver = new ResizeObserver(notify);
+      resizeObserver.observe(document.documentElement);
+      if (document.body != null) {
+        resizeObserver.observe(document.body);
+      }
+      window.addEventListener('resize', notify);
+
+      return () => {
+        resizeObserver.disconnect();
+        window.removeEventListener('resize', notify);
+      };
+    };
+
+    const observeOffset = (
+      _instance: Virtualizer<HTMLDivElement, HTMLDivElement>,
+      callback: (offset: number, isScrolling: boolean) => void,
+    ) => {
+      const notify = () => {
+        const element = scrollContainerRef.current;
+        if (element == null) {
+          return;
+        }
+        // The scroll container's top edge is the table content's y-origin, so
+        // the viewport top in that space is the negated viewport offset.
+        callback(-element.getBoundingClientRect().top, false);
+      };
+      notify();
+
+      // Capture catches scroll events from any scrolling ancestor, including
+      // the document and overflow containers between the table and the root.
+      window.addEventListener('scroll', notify, true);
+      window.addEventListener('resize', notify);
+
+      return () => {
+        window.removeEventListener('scroll', notify, true);
+        window.removeEventListener('resize', notify);
+      };
+    };
+
+    return { observeOffset, observeRect };
+  }, [enabled, scrollContainerRef]);
+}
 
 /**
  * Virtualizes the scrollable ("center") rows only. Frozen rows are always
@@ -35,9 +109,14 @@ export function useRowVirtualizer<TData extends BP_RowData>({
   getRowHeight,
   scrollContainerRef,
   enableRowVirtualization,
+  autoHeight = false,
   overscanRowCount,
 }: RowVirtualizerOptions<TData>): BP_RowVirtualizer | undefined {
   const centerRowCount = Math.max(0, table.getRowModel().rows.length - frozenRowCount);
+  const autoHeightObservers = useAutoHeightVirtualizerObservers(
+    scrollContainerRef,
+    enableRowVirtualization && autoHeight,
+  );
 
   const virtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>({
     count: centerRowCount,
@@ -51,6 +130,12 @@ export function useRowVirtualizer<TData extends BP_RowData>({
      */
     scrollMargin: columnHeaderHeight + frozenRowsHeight,
     enabled: enableRowVirtualization,
+    ...(autoHeightObservers
+      ? {
+          observeElementOffset: autoHeightObservers.observeOffset,
+          observeElementRect: autoHeightObservers.observeRect,
+        }
+      : {}),
   });
 
   // Changing `estimateSize` alone does not invalidate the virtualizer's
