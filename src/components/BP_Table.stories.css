@@ -2,6 +2,15 @@
   height: 400px;
 }
 
+.bp-table-demo-auto-height {
+  min-height: 140vh;
+  padding: 24px 0;
+}
+
+.bp-table-demo-auto-height .bp-table-demo-hint {
+  margin-bottom: 16px;
+}
+
 .bp-table-demo-clipboard-table {
   height: 100px;
   margin-bottom: 12px;

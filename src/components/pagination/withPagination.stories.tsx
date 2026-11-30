@@ -132,3 +132,27 @@ export const ManualPagination: Story = {
     );
   },
 };
+
+export const AutoHeight: Story = {
+  args: {
+    data,
+    columns,
+  },
+  render: () => (
+    <div className="bp-table-demo-auto-height">
+      <PaginatedTable
+        data={data}
+        columns={columns}
+        autoHeight={true}
+        enableSorting={true}
+        initialPageSize={15}
+        pageSizeOptions={[5, 10, 15, 25]}
+      />
+      <p className="bp-table-demo-hint">
+        With <code>autoHeight</code>, the current page renders at its natural height, the pagination
+        bar follows it, and the page scrolls. The sticky header offset keeps the column headers
+        visible while the table is in view.
+      </p>
+    </div>
+  ),
+};

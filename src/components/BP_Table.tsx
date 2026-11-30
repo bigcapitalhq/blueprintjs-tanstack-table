@@ -162,9 +162,24 @@ export type BP_TableProps<TData extends BP_RowData> =
      */
     selectionModes?: RegionCardinality[];
     /**
+     * If `true`, the table container grows to fit every row instead of filling
+     * a fixed-height viewport with an internal scrollbar. The page (or the
+     * nearest scrolling ancestor) scrolls vertically instead, and the column
+     * headers and frozen rows stick to the top of the viewport while the table
+     * is in view. Use the `--bp6-table-sticky-header-top` CSS custom property
+     * to offset the sticky headers below fixed app chrome.
+     *
+     * Row virtualization remains available in this mode: only the rows near
+     * the viewport are rendered, and the virtualizer follows the page scroll.
+     *
+     * @default false
+     */
+    autoHeight?: boolean;
+    /**
      * If `true`, only the rows currently visible in the scroll container (plus
      * an overscan buffer) are rendered, allowing the table to scale to very
-     * large data sets.
+     * large data sets. In `autoHeight` mode the virtualizer follows the page
+     * scroll instead.
      *
      * @default false
      */
@@ -305,6 +320,7 @@ export function BP_Table<TData extends BP_RowData>({
   selectedRegions,
   onSelection,
   selectionModes,
+  autoHeight = false,
   enableRowVirtualization = false,
   numFrozenColumns = 0,
   numFrozenRows = 0,
@@ -408,6 +424,7 @@ export function BP_Table<TData extends BP_RowData>({
       selectedRegions={selectedRegions}
       onSelection={onSelection}
       selectionModes={selectionModes}
+      autoHeight={autoHeight}
       enableRowVirtualization={enableRowVirtualization}
       overscanRowCount={overscanRowCount}
       enableRowResizing={enableRowResizing}

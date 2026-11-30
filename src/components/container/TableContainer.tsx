@@ -1,6 +1,7 @@
 import classNames from 'classnames';
 import { useMemo, useRef } from 'react';
 import {
+  TABLE_AUTO_HEIGHT,
   TABLE_CONTAINER,
   TABLE_NO_HORIZONTAL_SCROLL,
   TABLE_NO_VERTICAL_SCROLL,
@@ -40,6 +41,8 @@ export type TableContainerProps<TData extends BP_RowData> = HTMLPropsRef<HTMLDiv
   > & {
     table: BP_TableInstance<TData>;
     styleNonce?: string;
+    /** Grow the container to fit every row and let the page scroll vertically. */
+    autoHeight?: boolean;
     enableRowHover: boolean;
     enableCellHover: boolean;
     renderRowDetail?: BP_RowDetailRenderer<TData>;
@@ -71,6 +74,7 @@ export type TableContainerProps<TData extends BP_RowData> = HTMLPropsRef<HTMLDiv
 export function TableContainer<TData extends BP_RowData>({
   table,
   styleNonce,
+  autoHeight = false,
   enableRowHover,
   enableCellHover,
   renderRowDetail,
@@ -157,6 +161,7 @@ export function TableContainer<TData extends BP_RowData>({
     scrollContainerRef,
     rowHeaderWidth: effectiveRowHeaderWidth,
     columnHeaderHeight: resolvedColumnHeaderHeight,
+    autoHeight,
     bodyContextMenuRenderer,
     enableBodyContextMenu,
     enableFocusedCell,
@@ -184,7 +189,7 @@ export function TableContainer<TData extends BP_RowData>({
   return (
     <div
       {...restProps}
-      className={classNames(TABLE_CONTAINER, selectionEnabledClass, {
+      className={classNames(TABLE_CONTAINER, selectionEnabledClass, autoHeight ? TABLE_AUTO_HEIGHT : undefined, {
         [TABLE_NO_HORIZONTAL_SCROLL]: ghosts != null && ghosts.columnCount > 0,
         [TABLE_NO_VERTICAL_SCROLL]: ghosts != null && ghosts.rowCount > 0,
       }, className)}
@@ -192,6 +197,7 @@ export function TableContainer<TData extends BP_RowData>({
       <TableQuadrantStack
         table={table}
         styleNonce={styleNonce}
+        autoHeight={autoHeight}
         enableRowHover={enableRowHover}
         enableCellHover={enableCellHover}
         renderRowDetail={renderRowDetail}

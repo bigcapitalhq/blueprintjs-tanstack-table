@@ -33,7 +33,9 @@ import {
   regionsToCellSelectionRanges,
 } from '../components/common/cell-selection.ts';
 import {
+  TABLE_AUTO_HEIGHT_STICKY_HEADER,
   TABLE_FOCUS_REGION,
+  TABLE_QUADRANT_STACK,
   TABLE_SELECTION_REGION,
 } from '../components/common/classes.ts';
 import {
@@ -59,6 +61,8 @@ export type CellSelectionOptions<TData extends BP_RowData> = {
   rowHeaderWidth: number;
   /** Effective height of the column-header area. */
   columnHeaderHeight: number;
+  /** Whether the table grows with its rows and scrolls the page vertically. */
+  autoHeight?: boolean;
 
   bodyContextMenuRenderer?: BP_BodyContextMenuRenderer<TData>;
   enableBodyContextMenu?: boolean;
@@ -130,6 +134,7 @@ export function useCellSelection<TData extends BP_RowData>({
   scrollContainerRef,
   rowHeaderWidth,
   columnHeaderHeight,
+  autoHeight = false,
   bodyContextMenuRenderer,
   enableBodyContextMenu,
   enableFocusedCell = false,
@@ -341,7 +346,30 @@ export function useCellSelection<TData extends BP_RowData>({
     if (nextScrollTop !== el.scrollTop) {
       el.scrollTop = nextScrollTop;
     }
+
+    // In auto-height mode there is no vertical overflow to scroll inside the
+    // table; the focused row has to be brought into view in the page instead.
+    // Frozen rows live in the sticky header and are always visible while the
+    // table is on screen.
+    if (autoHeight && focused.row >= frozenRowCount) {
+      const stickyHeader = el
+        .closest(`.${TABLE_QUADRANT_STACK}`)
+        ?.querySelector<HTMLElement>(`.${TABLE_AUTO_HEIGHT_STICKY_HEADER}`);
+      const stickyBottom = stickyHeader?.getBoundingClientRect().bottom ?? 0;
+      const scrollParent = getVerticalScrollParent(el);
+      const viewportBottom = scrollParent?.getBoundingClientRect().bottom ?? window.innerHeight;
+      // The main body is offset by the column-header area; row tops are
+      // absolute grid offsets, so this is the cell's viewport position.
+      const cellTop = el.getBoundingClientRect().top + columnHeaderHeight + rowTop;
+      const cellBottom = cellTop + getRowHeight(focused.row);
+      if (cellTop < stickyBottom) {
+        scrollVerticallyBy(scrollParent, cellTop - stickyBottom);
+      } else if (cellBottom > viewportBottom) {
+        scrollVerticallyBy(scrollParent, cellBottom - viewportBottom);
+      }
+    }
   }, [
+    autoHeight,
     columnHeaderHeight,
     getRowHeight,
     getRowTop,
@@ -612,4 +640,34 @@ export function useCellSelection<TData extends BP_RowData>({
     isSelectionModeEnabled,
     renderBodyContextMenu,
   };
+}
+
+/**
+ * The nearest ancestor that scrolls vertically on its own, or `null` when the
+ * document scrolls the page.
+ */
+function getVerticalScrollParent(element: HTMLElement): HTMLElement | null {
+  let parent = element.parentElement;
+  while (parent != null) {
+    const { overflowY } = getComputedStyle(parent);
+    if (
+      (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') &&
+      parent.scrollHeight > parent.clientHeight
+    ) {
+      return parent;
+    }
+    parent = parent.parentElement;
+  }
+  return null;
+}
+
+function scrollVerticallyBy(scrollParent: HTMLElement | null, delta: number): void {
+  if (Math.abs(delta) < 1) {
+    return;
+  }
+  if (scrollParent != null) {
+    scrollParent.scrollTop += delta;
+  } else {
+    window.scrollBy(0, delta);
+  }
 }
