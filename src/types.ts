@@ -141,6 +141,13 @@ export type BP_BodyPropsOptions<TData extends BP_RowData> = {
   getCellProps?: (cell: Cell<BP_TableFeatures, TData, unknown>) => BP_BodyElementProps | undefined;
 };
 
+export type BP_RowReorderOptions<TData extends BP_RowData> = {
+  /** Show drag handles for top-level rows when row headers are visible and no sort is active. @default false */
+  enableRowReordering?: boolean;
+  /** Receives a new data array after a move. Pass it back as `data` to apply the new order. */
+  onRowOrderChange?: (data: TData[]) => void;
+};
+
 type RowExpanderPropsValue<TData extends BP_RowData, TProps> =
   | TProps
   | ((row: Row<BP_TableFeatures, TData>) => TProps);

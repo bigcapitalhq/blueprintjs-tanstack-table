@@ -25,6 +25,7 @@ import type {
   BP_BodyPropsOptions,
   BP_RowExpanderOptions,
   BP_RowDetailRenderer,
+  BP_RowReorderOptions,
   BP_TableInstance,
   HTMLPropsRef,
   TableLoading,
@@ -34,7 +35,7 @@ import type { TableLayout } from '../common/dimensions.ts';
 export type TableContainerProps<TData extends BP_RowData> = HTMLPropsRef<HTMLDivElement> &
   TableLayout &
   TableLoading &
-  BP_BodyPropsOptions<TData> & BP_RowExpanderOptions<TData> &
+  BP_BodyPropsOptions<TData> & BP_RowExpanderOptions<TData> & BP_RowReorderOptions<TData> &
   Pick<
     RowVirtualizerOptions<TData>,
     'enableRowVirtualization' | 'overscanRowCount'
@@ -87,6 +88,8 @@ export function TableContainer<TData extends BP_RowData>({
   enableRowHeader = true,
   columnHeaderHeight,
   enableColumnReordering = false,
+  enableRowReordering,
+  onRowOrderChange,
   enableSorting = false,
   areCellsLoading,
   areColumnHeadersLoading,
@@ -209,6 +212,8 @@ export function TableContainer<TData extends BP_RowData>({
         columnHeaderHeight={resolvedColumnHeaderHeight}
         columnHeaderMeasureRef={columnHeaderMeasureRef}
         enableColumnReordering={enableColumnReordering}
+        enableRowReordering={enableRowReordering}
+        onRowOrderChange={onRowOrderChange}
         enableSorting={enableSorting}
         areCellsLoading={areCellsLoading}
         areColumnHeadersLoading={areColumnHeadersLoading}

@@ -333,6 +333,37 @@
   text-align: right;
 }
 
+[data-row-reorder-index] > .#{$ns}-table-row-name {
+  padding-inline-start: 18px;
+  white-space: nowrap;
+}
+
+[data-row-reorder-index] .#{$ns}-table-row-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.#{$ns}-table-row-reorder-handle {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: grab;
+  display: flex;
+  height: 100%;
+  inset-inline-start: 0;
+  justify-content: center;
+  padding: 0;
+  position: absolute;
+  top: 0;
+  touch-action: none;
+  width: 18px;
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
 // The row-selection checkboxes column sits between the row numbers and the
 // frozen columns; each of its cells centers a checkbox.
 .#{$ns}-table-row-selection-cell,

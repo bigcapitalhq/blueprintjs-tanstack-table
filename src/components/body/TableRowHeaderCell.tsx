@@ -1,6 +1,7 @@
 import classNames from 'classnames';
 import { Classes } from '@blueprintjs/core';
 import { type Row } from '@tanstack/react-table';
+import { useContext } from 'react';
 import { LoadableContent } from '../common/LoadableContent.tsx';
 import { useTableSelection } from '../common/table-selection-context.ts';
 import {
@@ -21,6 +22,9 @@ import type {
   BP_TableFeatures,
   HTMLPropsRef,
 } from '../../types.ts';
+import { TableRowReorderHandle } from './TableRowReorderHandle.tsx';
+import { TableRowReorderPreview } from './TableRowReorderPreview.tsx';
+import { TableRowReorderContext } from './table-row-reorder-context.ts';
 
 export type TableRowHeaderCellProps<TData extends BP_RowData> = HTMLPropsRef<HTMLDivElement> & {
   /**
@@ -52,6 +56,8 @@ export function TableRowHeaderCell<TData extends BP_RowData>({
   ...restProps
 }: TableRowHeaderCellProps<TData>) {
   const selection = useTableSelection();
+  const reorder = useContext(TableRowReorderContext);
+  const canReorder = !loading && reorder?.canReorder(rowIndex);
   return (
     <div
       {...restProps}
@@ -61,6 +67,7 @@ export function TableRowHeaderCell<TData extends BP_RowData>({
         [TABLE_ROW_SELECTED]: row?.getIsSelected() ?? false,
       }, className)}
       style={{ marginBottom: detailHeight, flexBasis: rowHeight, height: rowHeight, minHeight: 0 }}
+      data-row-reorder-index={canReorder ? rowIndex : undefined}
       onMouseDown={(event) => selection?.handleRowHeaderMouseDown(rowIndex, event)}
     >
       <div className={TABLE_ROW_NAME}>
@@ -69,7 +76,9 @@ export function TableRowHeaderCell<TData extends BP_RowData>({
             <span>{rowIndex + 1}</span>
           </LoadableContent>
         </div>
+        {canReorder && <TableRowReorderHandle rowIndex={rowIndex} />}
       </div>
+      {reorder?.targetRowIndex === rowIndex && <TableRowReorderPreview />}
       {!loading && onResizeStart != null && (
         <div
           className={classNames(TABLE_RESIZE_HANDLE_TARGET, TABLE_RESIZE_HORIZONTAL, {

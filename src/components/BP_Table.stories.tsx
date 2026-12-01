@@ -469,6 +469,32 @@ const virtualizedData: Person[] = Array.from({ length: 10_000 }, (_, index) => (
   role: ['Engineer', 'Designer', 'Manager', 'Analyst'][index % 4],
 }));
 
+export const RowReordering: Story = {
+  args: {
+    data: virtualizedData.slice(0, 50),
+    columns,
+    enableRowReordering: true,
+    enableRowResizing: true,
+    enableRowVirtualization: true,
+    showRowSelectionCheckboxes: true,
+    numFrozenColumns: 1,
+    numFrozenRows: 1,
+    rowHeight: 28,
+  },
+  render: function RowReorderingStory(args) {
+    const [people, setPeople] = useState(args.data);
+
+    return (
+      <div className="bp-table-demo-wrapper">
+        <BP_Table {...args} data={people} getRowId={(person) => String(person.id)} onRowOrderChange={setPeople} />
+        <p className="bp-table-demo-hint">
+          Drag a row by its grip and drop it onto another row. You can also focus a grip and use the Up and Down arrow keys.
+        </p>
+      </div>
+    );
+  },
+};
+
 export const RowVirtualization: Story = {
   args: {
     data: virtualizedData,

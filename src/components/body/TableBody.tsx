@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useContext } from 'react';
 import classNames from 'classnames';
 import { ContextMenu } from '@blueprintjs/core';
 import {
@@ -27,6 +27,8 @@ import type {
 } from '../../types.ts';
 import { TableBodyCell } from './TableBodyCell.tsx';
 import { TableGhostCells } from './TableGhostCells.tsx';
+import { TableRowReorderPreview } from './TableRowReorderPreview.tsx';
+import { TableRowReorderContext } from './table-row-reorder-context.ts';
 import { TableRegionLayer } from '../layers/TableRegionLayer.tsx';
 import { useTableSelection } from '../common/table-selection-context.ts';
 
@@ -75,6 +77,7 @@ export function TableBody<TData extends BP_RowData>({
   ...restProps
 }: TableBodyProps<TData>) {
   const selection = useTableSelection();
+  const targetRowIndex = useContext(TableRowReorderContext)?.targetRowIndex;
   const isBodyContextMenuEnabled = selection != null && selection.isBodyContextMenuEnabled;
   const rows = table.getRowModel().rows;
   const frozenRowCount = getFrozenRowCount(table);
@@ -147,6 +150,9 @@ export function TableBody<TData extends BP_RowData>({
                       isLastInColumn={rowIndex === lastRowIndex}
                     />
                   ))}
+                  {rowIndex === targetRowIndex && cells.length > 0 && (
+                    <TableRowReorderPreview top={rowTop} height={rowHeight} />
+                  )}
                   {detailHeight > 0 && columnRegion === detailColumnRegion && (
                     <div
                       className={TABLE_ROW_DETAIL}

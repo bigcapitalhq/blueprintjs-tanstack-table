@@ -1,6 +1,7 @@
 import classNames from 'classnames';
 import { Checkbox, Classes } from '@blueprintjs/core';
 import { type Row } from '@tanstack/react-table';
+import { useContext } from 'react';
 import {
   TABLE_HEADER,
   TABLE_LAST_IN_COLUMN,
@@ -13,6 +14,8 @@ import type {
   BP_RowData,
   BP_TableFeatures,
 } from '../../types.ts';
+import { TableRowReorderPreview } from './TableRowReorderPreview.tsx';
+import { TableRowReorderContext } from './table-row-reorder-context.ts';
 
 export type TableRowSelectionCellProps<TData extends BP_RowData> = {
   /**
@@ -40,6 +43,7 @@ export function TableRowSelectionCell<TData extends BP_RowData>({
   isLastInColumn,
 }: TableRowSelectionCellProps<TData>) {
   const isSelected = row?.getIsSelected() ?? false;
+  const targetRowIndex = useContext(TableRowReorderContext)?.targetRowIndex;
   return (
     <div
       className={classNames(TABLE_HEADER, TABLE_ROW_SELECTION_CELL, rowCellIndexClass(rowIndex), {
@@ -59,6 +63,7 @@ export function TableRowSelectionCell<TData extends BP_RowData>({
           />
         </div>
       )}
+      {rowIndex === targetRowIndex && <TableRowReorderPreview />}
     </div>
   );
 }

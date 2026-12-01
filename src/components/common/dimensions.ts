@@ -1,5 +1,6 @@
 export const DEFAULT_ROW_HEIGHT = 20;
 export const DEFAULT_ROW_HEADER_WIDTH = 30;
+export const DEFAULT_REORDERABLE_ROW_HEADER_WIDTH = 50;
 export const DEFAULT_COLUMN_HEADER_HEIGHT = 30;
 
 /**

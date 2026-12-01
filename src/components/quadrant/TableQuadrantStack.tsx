@@ -1,6 +1,7 @@
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { MutableRefObject, WheelEvent as ReactWheelEvent } from 'react';
 import { TABLE_AUTO_HEIGHT_STICKY_HEADER, TABLE_QUADRANT_STACK } from '../common/classes.ts';
+import { TableRowReorderContext } from '../body/table-row-reorder-context.ts';
 import {
   getFrozenColumnsWidth,
   getFrozenRowCount,
@@ -16,12 +17,14 @@ import {
 } from '../../hooks/use-row-virtualizer.ts';
 import type { CellSelectionApi } from '../../hooks/use-cell-selection.ts';
 import type { RowResizingApi } from '../../hooks/use-row-resizing.ts';
+import { useRowReorder } from '../../hooks/use-row-reorder.ts';
 import type { BP_GhostCells } from '../../hooks/use-ghost-cells.ts';
 import type {
   BP_RowData,
   BP_BodyPropsOptions,
   BP_RowExpanderOptions,
   BP_RowDetailRenderer,
+  BP_RowReorderOptions,
   BP_TableInstance,
 } from '../../types.ts';
 import { TableReorderGuides } from '../layers/TableReorderGuides.tsx';
@@ -30,7 +33,7 @@ import { TableQuadrant } from './TableQuadrant.tsx';
 import { QuadrantType } from './quadrant-type.ts';
 import { getRowHoverStyles } from './row-hover.ts';
 
-export type TableQuadrantStackProps<TData extends BP_RowData> = BP_BodyPropsOptions<TData> & BP_RowExpanderOptions<TData> & {
+export type TableQuadrantStackProps<TData extends BP_RowData> = BP_BodyPropsOptions<TData> & BP_RowExpanderOptions<TData> & BP_RowReorderOptions<TData> & {
   table: BP_TableInstance<TData>;
   styleNonce?: string;
   /** Grow the stack to fit every row and let the page scroll vertically. */
@@ -84,6 +87,8 @@ export function TableQuadrantStack<TData extends BP_RowData>({
   columnHeaderHeight,
   columnHeaderMeasureRef,
   enableColumnReordering = false,
+  enableRowReordering = false,
+  onRowOrderChange,
   enableSorting = false,
   areCellsLoading,
   areColumnHeadersLoading,
@@ -141,6 +146,19 @@ export function TableQuadrantStack<TData extends BP_RowData>({
     scrollContainerRef,
     chromeWidth,
   );
+
+  const rowReorder = useRowReorder({
+    table,
+    onRowOrderChange,
+    enabled: enableRowReordering && enableRowHeader && rowHeaderWidth > 0 && onRowOrderChange != null &&
+      rowCount > 1 && !areCellsLoading && !areRowHeadersLoading && !table.state.sorting?.length,
+    autoHeight,
+    gridRef,
+    scrollContainerRef,
+    frozenAreaRef: topLeftScrollContainerRef,
+    columnHeaderHeight,
+    rowResizing,
+  });
 
   // The scroll offsets are only needed for the resize/reorder guides, which
   // live at the stack level and must account for scrolling. They are only
@@ -354,49 +372,53 @@ export function TableQuadrantStack<TData extends BP_RowData>({
       ref={gridRef}
       className={TABLE_QUADRANT_STACK}
       data-table-hover-scope={enableRowHover ? hoverScope : undefined}
+      data-row-reordering={rowReorder.isDragging || undefined}
+      {...rowReorder.pointerHandlers}
     >
       {rowHoverStyles && <style nonce={styleNonce}>{rowHoverStyles}</style>}
-      <TableColumnReorderContext.Provider value={contextValue}>
-        <TableSelectionContext.Provider value={selection}>
-          {autoHeight ? (
-            // In auto-height mode the stack follows the document flow: the
-            // sticky wrapper reserves the header band but is pulled back out of
-            // the flow, so the main quadrant starts at the top. The wrapper
-            // sticks to the viewport top while the table is in view.
-            <div
-              className={TABLE_AUTO_HEIGHT_STICKY_HEADER}
-              style={{
-                height: topQuadrantHeight,
-                marginBottom: -topQuadrantHeight,
-              }}
-            >
-              {topQuadrant}
-              {topLeftQuadrant}
-            </div>
-          ) : null}
-          {mainQuadrant}
-          {autoHeight ? null : topQuadrant}
-          {leftQuadrant}
-          {autoHeight ? null : topLeftQuadrant}
-          <TableResizeGuides
-            table={table}
-            rowHeaderWidth={chromeWidth}
-            columnHeaderHeight={columnHeaderHeight}
-            scrollLeft={scrollOffset.left}
-            scrollTop={scrollOffset.top}
-            frozenRowCount={frozenRowCount}
-            resizingGuideTop={rowResizing.resizingGuideTop}
-            resizingRowIndex={rowResizing.resizingRowIndex}
-          />
-          <TableReorderGuides
-            table={table}
-            reorderingColumnId={reorderingColumnId}
-            guideIndex={guideIndex}
-            rowHeaderWidth={chromeWidth}
-            scrollLeft={scrollOffset.left}
-          />
-        </TableSelectionContext.Provider>
-      </TableColumnReorderContext.Provider>
+      <TableRowReorderContext.Provider value={rowReorder.context}>
+        <TableColumnReorderContext.Provider value={contextValue}>
+          <TableSelectionContext.Provider value={selection}>
+            {autoHeight ? (
+              // In auto-height mode the stack follows the document flow: the
+              // sticky wrapper reserves the header band but is pulled back out of
+              // the flow, so the main quadrant starts at the top. The wrapper
+              // sticks to the viewport top while the table is in view.
+              <div
+                className={TABLE_AUTO_HEIGHT_STICKY_HEADER}
+                style={{
+                  height: topQuadrantHeight,
+                  marginBottom: -topQuadrantHeight,
+                }}
+              >
+                {topQuadrant}
+                {topLeftQuadrant}
+              </div>
+            ) : null}
+            {mainQuadrant}
+            {autoHeight ? null : topQuadrant}
+            {leftQuadrant}
+            {autoHeight ? null : topLeftQuadrant}
+            <TableResizeGuides
+              table={table}
+              rowHeaderWidth={chromeWidth}
+              columnHeaderHeight={columnHeaderHeight}
+              scrollLeft={scrollOffset.left}
+              scrollTop={scrollOffset.top}
+              frozenRowCount={frozenRowCount}
+              resizingGuideTop={rowResizing.resizingGuideTop}
+              resizingRowIndex={rowResizing.resizingRowIndex}
+            />
+            <TableReorderGuides
+              table={table}
+              reorderingColumnId={reorderingColumnId}
+              guideIndex={guideIndex}
+              rowHeaderWidth={chromeWidth}
+              scrollLeft={scrollOffset.left}
+            />
+          </TableSelectionContext.Provider>
+        </TableColumnReorderContext.Provider>
+      </TableRowReorderContext.Provider>
     </div>
   );
 }
