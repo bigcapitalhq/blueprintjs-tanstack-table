@@ -2,6 +2,11 @@
   display: flex;
   height: 100%;
   position: relative;
+
+  &[data-row-reordering],
+  &[data-row-reordering] .#{$ns}-table-row-reorder-handle {
+    cursor: grabbing;
+  }
 }
 
 .#{$ns}-table-quadrant {
@@ -15,11 +20,11 @@
     background-color: $dark-table-background-color;
   }
 
-  // Non-main quadrants are clipped windows over their content. They are
-  // scrolled programmatically to stay in sync with the main quadrant, so their
-  // own scrollbars are always hidden.
-  &:not(.#{$ns}-table-quadrant-main) .#{$ns}-table-quadrant-scroll-container {
+  // Frozen quadrants mirror the main quadrant's scroll offsets. Disable native
+  // scroll anchoring so a row reorder cannot shift their offsets independently.
+  &:not(.#{$ns}-table-quadrant-main) > .#{$ns}-table-quadrant-scroll-container {
     overflow: hidden;
+    overflow-anchor: none;
   }
 }
 

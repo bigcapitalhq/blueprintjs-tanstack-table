@@ -4,6 +4,7 @@ import type {
   BP_BodyPropsOptions,
   BP_RowExpanderOptions,
   BP_RowDetailRenderer,
+  BP_RowReorderOptions,
   BP_RowSelectionState,
   BP_TableFeatures,
   BP_TableOptions,
@@ -28,6 +29,7 @@ import type {
 } from './common/region.ts';
 import {
   DEFAULT_COLUMN_HEADER_HEIGHT,
+  DEFAULT_REORDERABLE_ROW_HEADER_WIDTH,
   DEFAULT_ROW_HEADER_WIDTH,
   DEFAULT_ROW_HEIGHT,
   DEFAULT_ROW_SELECTION_COLUMN_WIDTH,
@@ -37,7 +39,7 @@ import { PaginationRowCountContext } from './pagination/pagination-row-count-con
 import { TableContainer } from './container/TableContainer.tsx';
 
 export type BP_TableProps<TData extends BP_RowData> =
-  BP_TableOptions<BP_TableFeatures, TData> & BP_BodyPropsOptions<TData> & BP_RowExpanderOptions<TData> & {
+  BP_TableOptions<BP_TableFeatures, TData> & BP_BodyPropsOptions<TData> & BP_RowExpanderOptions<TData> & BP_RowReorderOptions<TData> & {
     /**
      * Standard HTML attributes for the table's outer container element (the
      * `<div>` wrapping the quadrants), e.g. `id`, `aria-*` attributes, and
@@ -63,7 +65,7 @@ export type BP_TableProps<TData extends BP_RowData> =
     renderRowDetail?: BP_RowDetailRenderer<TData>;
     /** Height of an expanded detail panel in pixels. Longer content scrolls. @default 100 */
     rowDetailHeight?: number;
-    /** Width of the frozen row-header column, in pixels. @default 30 */
+    /** Width of the frozen row-header column, in pixels. Defaults to 50 with drag handles or 30 otherwise. */
     rowHeaderWidth?: number;
     /**
      * If `false`, hides the row headers (the row-number column) and the corner
@@ -304,7 +306,11 @@ export function BP_Table<TData extends BP_RowData>({
   rowDetailHeight = 100,
   showRowSelectionCheckboxes = false,
   rowSelectionColumnWidth = DEFAULT_ROW_SELECTION_COLUMN_WIDTH,
-  rowHeaderWidth = DEFAULT_ROW_HEADER_WIDTH,
+  enableRowReordering = false,
+  onRowOrderChange,
+  rowHeaderWidth = enableRowReordering && onRowOrderChange != null
+    ? DEFAULT_REORDERABLE_ROW_HEADER_WIDTH
+    : DEFAULT_ROW_HEADER_WIDTH,
   enableRowHeader = true,
   columnHeaderHeight = DEFAULT_COLUMN_HEADER_HEIGHT,
   enableColumnReordering = false,
@@ -410,6 +416,8 @@ export function BP_Table<TData extends BP_RowData>({
       enableRowHeader={enableRowHeader}
       columnHeaderHeight={columnHeaderHeight}
       enableColumnReordering={enableColumnReordering}
+      enableRowReordering={enableRowReordering}
+      onRowOrderChange={onRowOrderChange}
       enableSorting={enableSorting}
       areCellsLoading={areCellsLoading}
       areColumnHeadersLoading={areColumnHeadersLoading}

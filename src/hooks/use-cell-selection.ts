@@ -15,6 +15,7 @@ import type {
   BP_TableInstance,
 } from '../types.ts';
 import { getCellFromClientPoint } from '../components/common/cellCoordinates.ts';
+import { getVerticalScrollParent, scrollVerticallyBy } from '../components/common/vertical-scrolling.ts';
 import {
   BP_MenuContextImpl,
   type BP_BodyContextMenuRenderer,
@@ -640,34 +641,4 @@ export function useCellSelection<TData extends BP_RowData>({
     isSelectionModeEnabled,
     renderBodyContextMenu,
   };
-}
-
-/**
- * The nearest ancestor that scrolls vertically on its own, or `null` when the
- * document scrolls the page.
- */
-function getVerticalScrollParent(element: HTMLElement): HTMLElement | null {
-  let parent = element.parentElement;
-  while (parent != null) {
-    const { overflowY } = getComputedStyle(parent);
-    if (
-      (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') &&
-      parent.scrollHeight > parent.clientHeight
-    ) {
-      return parent;
-    }
-    parent = parent.parentElement;
-  }
-  return null;
-}
-
-function scrollVerticallyBy(scrollParent: HTMLElement | null, delta: number): void {
-  if (Math.abs(delta) < 1) {
-    return;
-  }
-  if (scrollParent != null) {
-    scrollParent.scrollTop += delta;
-  } else {
-    window.scrollBy(0, delta);
-  }
 }

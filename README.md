@@ -18,6 +18,7 @@ A Blueprint.js-styled data table for React, built on [TanStack Table v9](https:/
 ### Interactivity
 
 - **Column reordering** — drag column headers to reorder columns (`enableColumnReordering`).
+- **Row reordering** — drag a row-header grip or use the arrow keys on a focused grip (`enableRowReordering` and `onRowOrderChange`).
 - **Column resizing** — drag the resize handle on header cells (TanStack's `column.getResizeHandler()`).
 - **Sorting** — hover a column header and use the chevron menu for *Sort Asc* / *Sort Desc* / *Clear Sort* (`enableSorting`); controlled or uncontrolled via `state.sorting` / `onSortingChange`.
 - **Focused cell & keyboard navigation** — click a cell to focus it; arrow keys move focus, Shift+arrows extend the selection, Tab moves focus, Cmd/Ctrl+A selects everything, and Escape clears the selection (`enableFocusedCell`).
@@ -204,6 +205,24 @@ its width (default `30`). Selection is separate from the region selection
 TanStack's `table.getSelectedRowModel()`. Selecting a subset of rows with a
 predicate is a regular table option: `enableRowSelection: (row) => …` disables
 the checkbox of non-selectable rows.
+
+### Row reordering
+
+Enable `enableRowReordering` and pass a callback that saves the new order. The callback receives a new array, and the table displays the order you pass back as `data`.
+
+```tsx
+const [rows, setRows] = useState(data);
+
+<BP_Table
+  columns={columns}
+  data={rows}
+  getRowId={(row) => String(row.id)}
+  enableRowReordering
+  onRowOrderChange={setRows}
+/>;
+```
+
+Drag a handle onto another row, or focus a handle and press Up or Down. Handles are available for top-level data rows when row headers are visible and sorting is clear. A stable `getRowId` keeps row selection attached to the same records as they move. When using `withPagination`, set `autoResetPageIndex={false}` to stay on the current page after saving the new order.
 
 ### Cell clicks and attributes
 
@@ -441,10 +460,12 @@ navigation are owned by the caller.
 | `data` / `columns` | TanStack `TableOptions` | — | Table data and column definitions (full TanStack option set is forwarded). |
 | `getCellProps` | `(cell) => props` | — | HTML attributes and event handlers for each rendered data cell. |
 | `rowHeight` | `number` | `20` | Height of each body row, in pixels. |
-| `rowHeaderWidth` | `number` | `30` | Width of the frozen row-header column, in pixels. |
+| `rowHeaderWidth` | `number` | `30` (`50` with row reordering configured) | Width of the frozen row-header column, in pixels. |
 | `enableRowHeader` | `boolean` | `true` | Render the row-number column; when `false`, the row headers and the corner menu are hidden (the checkbox column and frozen columns are unaffected). |
 | `columnHeaderHeight` | `number` | `30` | Height of the frozen column-header row(s), in pixels. |
 | `enableColumnReordering` | `boolean` | `false` | Drag column headers to reorder columns. |
+| `enableRowReordering` | `boolean` | `false` | Show row drag handles when `onRowOrderChange` is provided and the rows are unsorted. |
+| `onRowOrderChange` | `(data) => void` | — | Receives the reordered data array. Pass it back as `data` to apply the move. |
 | `enableSorting` | `boolean` | `false` | Chevron sort menu on sortable headers; also enables TanStack sorting. |
 | `enableFocusedCell` | `boolean` | `false` | Focused cell with keyboard navigation and selection (arrow keys, Shift+arrows, Tab, Cmd/Ctrl+A, Escape). |
 | `enableCopyOnSelect` | `boolean` | `false` | Press Ctrl+C (Cmd+C on macOS) to copy the selected cells for pasting into Google Sheets or Excel. |
@@ -604,6 +625,7 @@ Things worth knowing:
 | `ControlledRowSelection` | Caller-owned `rowSelection` driven by toolbar buttons and the checkboxes. |
 | `BodyContextMenu` | Right-click a cell for a custom Blueprint menu acting on the clicked cell or the current selection. |
 | `Sorting` | Header chevron menu with Sort Asc / Sort Desc / Clear Sort. |
+| `RowReordering` | Reorder rows with drag handles or the keyboard, including frozen and virtualized rows. |
 | `ControlledSorting` | Sorting state owned by the caller via `state` / `onSortingChange`. |
 | `RowVirtualization` | 10,000 rows with only visible rows rendered. |
 | `ColumnVisibility` | Controlled column visibility with `enableHiding: false` support. |
