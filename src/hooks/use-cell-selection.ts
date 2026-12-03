@@ -38,6 +38,7 @@ import {
   TABLE_FOCUS_REGION,
   TABLE_QUADRANT_STACK,
   TABLE_SELECTION_REGION,
+  TABLE_SELECTION_REGION_SINGLE_CELL,
 } from '../components/common/classes.ts';
 import {
   FocusMode,
@@ -88,6 +89,8 @@ export type CellSelectionApi = {
   isSelectionModeEnabled: (cardinality: RegionCardinality) => boolean;
   handleKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
   handleCopy?: (event: ReactClipboardEvent<HTMLDivElement>) => void;
+  /** Returns focus to the main viewport when focused-cell navigation is enabled. */
+  focusContainer?: () => void;
   /** Focuses the scroll container so keyboard navigation keeps working. */
   handleBodyPointerDown: (event: ReactPointerEvent<HTMLElement>) => void;
   handleColumnHeaderMouseDown: (index: number, event: ReactMouseEvent) => void;
@@ -194,7 +197,17 @@ export function useCellSelection<TData extends BP_RowData>({
   const regionGroups = useMemo<StyledRegionGroup[]>(() => {
     const groups: StyledRegionGroup[] = [];
     if (selectedRegions.length > 0) {
-      groups.push({ className: TABLE_SELECTION_REGION, regions: selectedRegions });
+      const region = selectedRegions.length === 1
+        ? Regions.getCellRegionFromRegion(selectedRegions[0], rows.length, visibleLeafColumns.length)
+        : undefined;
+      const isSingleCell = region != null &&
+        region.rows[0] === region.rows[1] && region.cols[0] === region.cols[1];
+      groups.push({
+        className: isSingleCell
+          ? `${TABLE_SELECTION_REGION} ${TABLE_SELECTION_REGION_SINGLE_CELL}`
+          : TABLE_SELECTION_REGION,
+        regions: selectedRegions,
+      });
     }
     if (focusedCell != null) {
       groups.push({
@@ -203,7 +216,7 @@ export function useCellSelection<TData extends BP_RowData>({
       });
     }
     return groups;
-  }, [focusedCell, selectedRegions]);
+  }, [focusedCell, rows.length, selectedRegions, visibleLeafColumns.length]);
 
   // Apply externally controlled `selectedRegions` to the plugin's state.
   useEffect(() => {
@@ -630,6 +643,7 @@ export function useCellSelection<TData extends BP_RowData>({
 
   return {
     regionGroups,
+    focusContainer: enableFocusedCell ? focusContainer : undefined,
     handleBodyContextMenu,
     handleBodyPointerDown,
     handleColumnHeaderMouseDown,

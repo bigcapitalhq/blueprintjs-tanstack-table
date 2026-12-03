@@ -236,6 +236,8 @@ export const FocusSelection: Story = {
           menu to select rows/columns/all. Arrow keys move focus; Shift+arrows extend the
           selection. Tab moves focus, Cmd/Ctrl+A selects all, and Escape clears the selection.
           Press Cmd/Ctrl+C to copy the selected cells, then paste into a spreadsheet.
+          A single selected cell shows only its border; two or more selected cells also show
+          a background tint.
         </p>
       </div>
     ),

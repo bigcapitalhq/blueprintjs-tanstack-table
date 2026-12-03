@@ -26,6 +26,10 @@
   min-height: 64px;
 }
 
+.bp-table-demo-editable-cells .bp6-table-focus-region {
+  border-width: var(--bp6-table-cell-border-width, 1px);
+}
+
 .bp-table-demo-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -85,4 +89,17 @@
 
 .bp6-table-cell.account-inactive {
   opacity: 0.6;
+}
+
+.bp-table-demo-notes-editor {
+  align-items: center;
+  display: flex;
+  gap: 4px;
+  width: 100%;
+}
+
+.bp-table-demo-notes-editor textarea {
+  flex: 1;
+  margin: 0;
+  resize: none;
 }

@@ -22,6 +22,7 @@ A Blueprint.js-styled data table for React, built on [TanStack Table v9](https:/
 - **Column resizing** — drag the resize handle on header cells (TanStack's `column.getResizeHandler()`).
 - **Sorting** — hover a column header and use the chevron menu for *Sort Asc* / *Sort Desc* / *Clear Sort* (`enableSorting`); controlled or uncontrolled via `state.sorting` / `onSortingChange`.
 - **Focused cell & keyboard navigation** — click a cell to focus it; arrow keys move focus, Shift+arrows extend the selection, Tab moves focus, Cmd/Ctrl+A selects everything, and Escape clears the selection (`enableFocusedCell`).
+- **Editable cells** — use `BP_EditableCell` in a column renderer to display a formatted value until double-clicked or activated with the keyboard. Supply any input through `renderEditor`; Enter or blur saves the draft, and Escape cancels.
 - **Region selection** — select cells by dragging, or full rows / columns / the whole table from the headers and corner menu; controlled or uncontrolled (`selectedRegions` / `onSelection`, `selectionModes`). Cell ranges are backed by TanStack Table's `cellSelectionFeature`, so drags, Shift-click extend, and Ctrl/Cmd-click multi-range include/exclude come from the plugin, and the selection survives sorting and reordering (it is keyed by row and column ids).
 - **Row selection (checkboxes)** — opt-in checkboxes in a column right after the row numbers, with a select-all checkbox in the column's header (`showRowSelectionCheckboxes`, `rowSelectionColumnWidth`). Controlled or uncontrolled (`rowSelection` / `defaultRowSelection` + `onRowSelectionChange`, `getRowId`); shift-click selects a range, and checked rows are highlighted. This is independent of the region selection above.
 - **Body context menu** — right-click a cell to open a custom Blueprint `Menu` (`bodyContextMenuRenderer`). A right-click outside the current selection selects the clicked cell first, and the renderer receives the selection (or the clicked cell) as a `BP_MenuContext` that also exposes the TanStack row and cell under the cursor.
@@ -258,6 +259,64 @@ meta: {
   headCellInnerClassName: 'amount-header-value',
 }
 ```
+
+### Editable cells
+
+Wrap a column's display value in `BP_EditableCell`. Editors mount only while
+editing, and the caller saves confirmed values back to its data:
+
+```tsx
+import { BP_EditableCell } from '@bigcapitalhq/blueprintjs-react-table';
+import { InputGroup } from '@blueprintjs/core';
+
+helper.accessor('name', {
+  header: 'Name',
+  cell: (info) => (
+    <BP_EditableCell
+      value={info.getValue()}
+      aria-label={`Edit name for ${info.row.original.id}`}
+      onConfirm={(name) => setRows((current) => current.map((row) =>
+        row.id === info.row.original.id ? { ...row, name } : row
+      ))}
+      renderEditor={({ value, onChange }) => (
+        <InputGroup
+          aria-label="Name"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )}
+    />
+  ),
+});
+```
+
+Single-click to select a cell; double-click the value, or Tab to it and press
+Enter or Space, to start editing. The
+first input receives focus automatically. Enter saves; Escape discards the
+draft. Tab or clicking elsewhere saves when focus leaves the editor. Moving
+between controls inside one editor keeps it open. Unchanged values do not
+call `onConfirm`.
+
+With `enableFocusedCell`, saving or canceling returns focus to the table so
+arrow-key navigation and selection shortcuts continue to work.
+Set `autoResetCellSelection={false}` on the table to preserve the selection
+when confirmed edits update its data.
+
+`renderEditor` receives `{ value, onChange, confirm, cancel }` and can return
+a select, number/date input, checkbox, textarea, or custom component. Textareas
+keep Enter for newlines. Custom controls can call `event.preventDefault()`
+to handle Enter or Escape themselves. For portaled controls or editors with
+explicit Save/Cancel buttons, set `confirmOnBlur={false}` and call `confirm()`
+or `cancel()` when finished. Call `onChange(nextValue)` before `confirm()` to
+save a new value immediately.
+
+Pass formatted content as children (for example, `{amount.toFixed(2)}`) and
+use `disabled` to keep a cell read only. Use stable row IDs when saving edits
+so updates follow records through sorting or pagination. Virtualization
+unmounts offscreen editors and discards their unconfirmed drafts.
+
+See **BP_Table / Double Click to Edit / Input Types** and **Frozen And Virtualized**
+in Storybook for working examples.
 
 ### Expandable rows
 
@@ -563,6 +622,10 @@ to `transparent` to disable its tint.
 
 ## Cell selection
 
+A single selected cell shows its border without a background tint. Selecting
+two or more cells adds the tint, including separate ranges and selections
+spanning frozen areas. The focused-cell overlay only draws a border.
+
 To enable clipboard copying, pass `<BP_Table data={data} columns={columns} enableCopyOnSelect />`.
 Select a range and press Ctrl+C or Cmd+C. The table copies accessor values from the current page
 in display order, with tabs between selected cells and newlines between selected rows.
@@ -634,6 +697,7 @@ Things worth knowing:
 | `RowResizing` | Uncontrolled row resizing with `defaultRowHeights`. |
 | `ControlledRowResizing` | Row heights owned by the caller via `rowHeights` / `onRowHeightChanged`. |
 | `EditableCells` | Custom cell renderers (Blueprint `InputGroup`, `Checkbox`, `Tag`) with `meta.bodyCellClassName` styling. |
+| `Double Click to Edit / Input Types`, `Frozen And Virtualized` | Double-click editing for text, select, number, date, checkbox, and custom notes; draft saving/cancellation and a 1,000-row frozen/virtualized table. |
 | `FrozenColumnsAndRows` | Frozen columns and rows with focus, selection, resizing, and cross-boundary reordering. |
 | `FrozenColumnsVirtualized` | 10,000 rows with frozen columns/rows and row virtualization. |
 | `FrozenColumnsWithGhostCells` | Ghost cells filling the leftover space around frozen rows/columns. |

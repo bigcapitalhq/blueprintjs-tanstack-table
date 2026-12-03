@@ -37,7 +37,12 @@
   }
 }
 
+.#{$ns}-table-selection-region.#{$ns}-table-selection-region-single-cell {
+  background-color: transparent;
+}
+
 .#{$ns}-table-focus-region {
+  background-color: transparent;
   border: calc($table-spacing * 0.5) solid $focus-region-color;
 }
 
