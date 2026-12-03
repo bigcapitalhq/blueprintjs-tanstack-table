@@ -331,6 +331,21 @@
   font-size: $table-font-size-small;
   padding: $row-header-padding;
   text-align: right;
+
+  &[data-vertical-align] {
+    align-content: start;
+    display: grid;
+    height: 100%;
+    padding-block: $cell-padding-vertical;
+  }
+
+  &[data-vertical-align="middle"] {
+    align-content: center;
+  }
+
+  &[data-vertical-align="bottom"] {
+    align-content: end;
+  }
 }
 
 [data-row-reorder-index] > .#{$ns}-table-row-name {

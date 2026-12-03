@@ -1,6 +1,6 @@
 import classNames from 'classnames';
 import { Classes } from '@blueprintjs/core';
-import { type Row } from '@tanstack/react-table';
+import type { ColumnMeta, Row } from '@tanstack/react-table';
 import { useContext } from 'react';
 import { LoadableContent } from '../common/LoadableContent.tsx';
 import { useTableSelection } from '../common/table-selection-context.ts';
@@ -35,6 +35,7 @@ export type TableRowHeaderCellProps<TData extends BP_RowData> = HTMLPropsRef<HTM
   rowIndex: number;
   rowHeight: number;
   detailHeight: number;
+  alignment?: Pick<ColumnMeta<BP_TableFeatures, TData>, 'textAlign' | 'verticalAlign'>;
   loading: boolean;
   isLastInColumn: boolean;
   /** Whether this row is currently being resized. */
@@ -48,6 +49,7 @@ export function TableRowHeaderCell<TData extends BP_RowData>({
   rowIndex,
   rowHeight,
   detailHeight,
+  alignment,
   loading,
   isLastInColumn,
   isResizing = false,
@@ -70,7 +72,11 @@ export function TableRowHeaderCell<TData extends BP_RowData>({
       data-row-reorder-index={canReorder ? rowIndex : undefined}
       onMouseDown={(event) => selection?.handleRowHeaderMouseDown(rowIndex, event)}
     >
-      <div className={TABLE_ROW_NAME}>
+      <div
+        className={TABLE_ROW_NAME}
+        data-vertical-align={alignment?.verticalAlign}
+        style={{ textAlign: alignment?.textAlign }}
+      >
         <div className={TABLE_ROW_NAME_TEXT}>
           <LoadableContent loading={loading}>
             <span>{rowIndex + 1}</span>

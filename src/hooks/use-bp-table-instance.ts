@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import {
   cellSelectionFeature,
   columnOrderingFeature,
@@ -14,8 +15,10 @@ import {
   sortFns,
   tableFeatures,
   useTable,
+  type ColumnDef,
+  type ColumnMeta,
 } from '@tanstack/react-table';
-import {
+import type {
   BP_RowData,
   BP_TableFeatures,
   BP_TableInstance,
@@ -49,11 +52,34 @@ export const DEFAULT_BP_TABLE_FEATURES = tableFeatures({
   sortFns,
 });
 
+function mergeColumnMeta<TData extends BP_RowData>(
+  columns: readonly ColumnDef<BP_TableFeatures, TData>[],
+  defaultMeta: ColumnMeta<BP_TableFeatures, TData>,
+): readonly ColumnDef<BP_TableFeatures, TData>[] {
+  return columns.map((column) => {
+    const resolvedColumn = {
+      ...column,
+      meta: column.meta === undefined ? defaultMeta : { ...defaultMeta, ...column.meta },
+    };
+    if ('columns' in resolvedColumn && resolvedColumn.columns !== undefined) {
+      resolvedColumn.columns = mergeColumnMeta(resolvedColumn.columns, defaultMeta);
+    }
+    return resolvedColumn;
+  });
+}
+
 export const useBPTableInstance = <TData extends BP_RowData>(
   definedTableOptions: BP_TableOptions<BP_TableFeatures, TData>,
 ): BP_TableInstance<TData> => {
+  const { columns, defaultColumn } = definedTableOptions;
+  const defaultMeta = defaultColumn?.meta;
+  const resolvedColumns = useMemo(
+    () => defaultMeta === undefined ? columns : mergeColumnMeta(columns, defaultMeta),
+    [columns, defaultMeta],
+  );
   const table = useTable({
     ...definedTableOptions,
+    columns: resolvedColumns,
     initialState: definedTableOptions.initialState ?? {},
     features: definedTableOptions.features ?? DEFAULT_BP_TABLE_FEATURES,
     columnResizeMode: definedTableOptions.columnResizeMode ?? 'onEnd',
