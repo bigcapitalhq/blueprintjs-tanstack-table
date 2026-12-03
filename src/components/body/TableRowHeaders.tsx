@@ -65,6 +65,7 @@ export function TableRowHeaders<TData extends BP_RowData>({
   }
 
   const rows = table.getRowModel().rows;
+  const alignment = table.options.defaultColumn?.meta;
   // The row-number column collapses when the row headers are disabled.
   const rowNumberColumnWidth = enableRowHeader ? rowHeaderWidth : 0;
   const frozenRowCount = getFrozenRowCount(table);
@@ -122,6 +123,7 @@ export function TableRowHeaders<TData extends BP_RowData>({
                   rowIndex={rowIndex}
                   rowHeight={rowResizing.getRowHeight(rowIndex)}
                   detailHeight={rowResizing.getRowSpanHeight(rowIndex) - rowResizing.getRowHeight(rowIndex)}
+                  alignment={alignment}
                   loading={areRowHeadersLoading}
                   isLastInColumn={rowIndex === lastRowIndex}
                   isResizing={rowResizing.resizingRowIndex === rowIndex}

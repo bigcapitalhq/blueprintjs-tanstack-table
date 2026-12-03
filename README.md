@@ -458,6 +458,7 @@ navigation are owned by the caller.
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `data` / `columns` | TanStack `TableOptions` | — | Table data and column definitions (full TanStack option set is forwarded). |
+| `defaultColumn` | TanStack `TableOptions['defaultColumn']` | — | Default options for each column. `meta` is merged one level deep, with each column's keys taking precedence. |
 | `getCellProps` | `(cell) => props` | — | HTML attributes and event handlers for each rendered data cell. |
 | `rowHeight` | `number` | `20` | Height of each body row, in pixels. |
 | `rowHeaderWidth` | `number` | `30` (`50` with row reordering configured) | Width of the frozen row-header column, in pixels. |
@@ -616,6 +617,7 @@ Things worth knowing:
 | `ExpandingSubRows` | Expand a parent to see its child rows. |
 | `ColumnGroups` | Nested column definitions on a second header row. |
 | `Column Alignment/Amount Column` | Change `textAlign` and `verticalAlign` in Controls to align the Amount header and its values. |
+| `Column Alignment/Cell Alignment` | Choose left, center, or right and top, center, or bottom in Controls. Both settings apply to column headers, row numbers, and body cells. |
 | `Column Tabular Nums/Amount Columns` | Toggle `tabularNums` in Controls to render the Quantity, Unit Price, and Amount columns with `font-variant-numeric: tabular-nums`. |
 | `Loading` | Skeleton placeholders in cells, column headers, and row headers. |
 | `GhostCells` | Empty ghost cells fill leftover space when the table is smaller than its viewport. |
