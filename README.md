@@ -297,6 +297,11 @@ draft. Tab or clicking elsewhere saves when focus leaves the editor. Moving
 between controls inside one editor keeps it open. Unchanged values do not
 call `onConfirm`.
 
+With `enableFocusedCell`, saving or canceling returns focus to the table so
+arrow-key navigation and selection shortcuts continue to work.
+Set `autoResetCellSelection={false}` on the table to preserve the selection
+when confirmed edits update its data.
+
 `renderEditor` receives `{ value, onChange, confirm, cancel }` and can return
 a select, number/date input, checkbox, textarea, or custom component. Textareas
 keep Enter for newlines. Custom controls can call `event.preventDefault()`

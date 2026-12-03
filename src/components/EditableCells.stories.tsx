@@ -158,6 +158,7 @@ function EditableCellsDemo({ frozenAndVirtualized }: DemoProps) {
           getRowId={(employee) => employee.id}
           rowHeight={36}
           enableFocusedCell
+          autoResetCellSelection={false}
           enableCopyOnSelect
           enableSorting
           enableCellHover

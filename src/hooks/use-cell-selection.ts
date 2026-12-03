@@ -89,6 +89,8 @@ export type CellSelectionApi = {
   isSelectionModeEnabled: (cardinality: RegionCardinality) => boolean;
   handleKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
   handleCopy?: (event: ReactClipboardEvent<HTMLDivElement>) => void;
+  /** Returns focus to the main viewport when focused-cell navigation is enabled. */
+  focusContainer?: () => void;
   /** Focuses the scroll container so keyboard navigation keeps working. */
   handleBodyPointerDown: (event: ReactPointerEvent<HTMLElement>) => void;
   handleColumnHeaderMouseDown: (index: number, event: ReactMouseEvent) => void;
@@ -641,6 +643,7 @@ export function useCellSelection<TData extends BP_RowData>({
 
   return {
     regionGroups,
+    focusContainer: enableFocusedCell ? focusContainer : undefined,
     handleBodyContextMenu,
     handleBodyPointerDown,
     handleColumnHeaderMouseDown,

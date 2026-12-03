@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import classNames from 'classnames';
 import { TABLE_CELL_EDITOR, TABLE_EDITABLE_CELL } from '../common/classes.ts';
+import { useTableSelection } from '../common/table-selection-context.ts';
 
 export type BP_CellEditorProps<TValue> = {
   value: TValue;
@@ -37,6 +38,7 @@ export function BP_EditableCell<TValue>({
   'aria-label': ariaLabel,
   confirmOnBlur = true,
 }: BP_EditableCellProps<TValue>) {
+  const focusContainer = useTableSelection()?.focusContainer;
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(() => value);
   const draftRef = useRef(value);
@@ -55,10 +57,14 @@ export function BP_EditableCell<TValue>({
         control.select();
       }
     } else if (restoreFocusRef.current) {
-      displayRef.current?.focus();
+      if (focusContainer) {
+        focusContainer();
+      } else {
+        displayRef.current?.focus();
+      }
       restoreFocusRef.current = false;
     }
-  }, [isEditing]);
+  }, [focusContainer, isEditing]);
 
   const save = () => {
     // Enter and explicit confirmation can also trigger blur when the editor unmounts.
@@ -96,7 +102,11 @@ export function BP_EditableCell<TValue>({
         className={classNames(TABLE_EDITABLE_CELL, className)}
         aria-label={ariaLabel}
         disabled={disabled}
-        onKeyDown={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.stopPropagation();
+          }
+        }}
         onClick={(event) => {
           event.stopPropagation();
           // Keyboard and assistive-technology activation have no pointer click count.
