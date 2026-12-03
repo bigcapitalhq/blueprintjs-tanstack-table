@@ -1,0 +1,95 @@
+.#{$ns}-table-editable-cell {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: text;
+  display: block;
+  font: inherit;
+  min-height: 1em;
+  overflow: hidden;
+  padding: 0;
+  text-align: inherit;
+  text-overflow: ellipsis;
+  white-space: inherit;
+  width: 100%;
+
+  &:focus {
+    outline: none;
+  }
+
+  &:disabled {
+    cursor: inherit;
+  }
+}
+
+.#{$ns}-table-cell > .#{$ns}-table-truncated-text:has(> .#{$ns}-table-editable-cell) {
+  display: contents;
+  padding: inherit;
+}
+
+.#{$ns}-table-cell > .#{$ns}-table-truncated-text > .#{$ns}-table-editable-cell {
+  align-items: flex-start;
+  border-radius: 0;
+  box-sizing: border-box;
+  display: flex;
+  height: 100%;
+  inset: 0;
+  padding: inherit;
+  position: absolute;
+
+  > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+  }
+}
+
+@each $alignment, $position in (top: flex-start, middle: center, bottom: flex-end) {
+  .#{$ns}-table-cell[data-vertical-align="#{$alignment}"] > .#{$ns}-table-truncated-text > .#{$ns}-table-editable-cell {
+    align-items: $position;
+  }
+}
+
+.#{$ns}-table-cell-editor {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  user-select: text;
+  width: 100%;
+
+  input,
+  select,
+  textarea,
+  .#{$ns}-input-group,
+  .#{$ns}-html-select {
+    max-width: 100%;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .#{$ns}-control {
+    margin-bottom: 0;
+  }
+}
+
+.#{$ns}-table-cell .#{$ns}-table-cell-editor {
+  &:has(> .#{$ns}-input-group),
+  &:has(> input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])) {
+    height: 100%;
+    inset: 0;
+    position: absolute;
+
+    > .#{$ns}-input-group {
+      height: 100%;
+    }
+
+    > input,
+    > .#{$ns}-input-group > input {
+      border-radius: 0;
+      box-sizing: border-box;
+      display: block;
+      height: 100%;
+    }
+  }
+}

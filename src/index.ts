@@ -1,7 +1,7 @@
 /**
  * Public entry point for the `blueprintjs-react-table` package.
  *
- * Exports the `BP_Table` component and all public types used in its props,
+ * Exports `BP_Table`, `BP_EditableCell`, and their public prop types,
  * the `withPagination` HOC that layers row pagination on top of `BP_Table`,
  * as well as the region / focus / selection types used by the focus and
  * selection APIs.
@@ -15,6 +15,9 @@ import './styles/table/table.scss';
 
 export { BP_Table } from './components/BP_Table.tsx';
 export type { BP_TableProps } from './components/BP_Table.tsx';
+
+export { BP_EditableCell } from './components/body/BP_EditableCell.tsx';
+export type { BP_CellEditorProps, BP_EditableCellProps } from './components/body/BP_EditableCell.tsx';
 
 export { withPagination } from './components/pagination/withPagination.tsx';
 export type {
