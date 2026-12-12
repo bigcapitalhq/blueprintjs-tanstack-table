@@ -1,6 +1,6 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import type { MutableRefObject } from 'react';
+import { useLayoutEffect, useState, type RefCallback } from 'react';
 import { DEFAULT_COLUMN_HEADER_HEIGHT } from '../components/common/dimensions.ts';
+import type { ColumnRegion } from '../components/common/pinning.ts';
 
 export type ColumnHeaderHeightOptions = {
   /** Minimum height for the column-header area (the `columnHeaderHeight` prop). */
@@ -10,8 +10,8 @@ export type ColumnHeaderHeightOptions = {
 };
 
 export type ColumnHeaderHeightResult = {
-  /** Attach to the rendered column-header area to measure its height. */
-  ref: MutableRefObject<HTMLDivElement | null>;
+  /** Measure the natural height of the header rows in each mounted region. */
+  refs: Record<ColumnRegion, RefCallback<HTMLDivElement>>;
   /** Effective height of the column-header area. */
   height: number;
 };
@@ -30,29 +30,26 @@ export function useColumnHeaderHeight({
   minHeight,
   headerRowCount,
 }: ColumnHeaderHeightOptions): ColumnHeaderHeightResult {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [measuredHeight, setMeasuredHeight] = useState<number | null>(null);
+  const [start, setStart] = useState<HTMLDivElement | null>(null);
+  const [center, setCenter] = useState<HTMLDivElement | null>(null);
+  const [end, setEnd] = useState<HTMLDivElement | null>(null);
+  const [measuredHeight, setMeasuredHeight] = useState(minHeight);
 
   useLayoutEffect(() => {
-    const element = ref.current;
-    if (element == null) {
-      return;
-    }
+    const headers = [start, center, end].filter((header): header is HTMLDivElement => header != null);
+    if (headers.length === 0) return;
     const measure = () => {
-      const height = element.getBoundingClientRect().height;
-      if (height > 0) {
-        setMeasuredHeight((previous) => (previous === height ? previous : height));
-      }
+      setMeasuredHeight(Math.max(...headers.map(header => header.getBoundingClientRect().height)));
     };
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(element);
+    headers.forEach(header => observer.observe(header));
     return () => observer.disconnect();
-  }, []);
+  }, [start, center, end]);
 
   const estimatedHeight = Math.max(0, headerRowCount) * DEFAULT_COLUMN_HEADER_HEIGHT;
   return {
-    ref,
-    height: Math.max(minHeight, estimatedHeight, measuredHeight ?? 0),
+    refs: { start: setStart, center: setCenter, end: setEnd },
+    height: Math.max(minHeight, estimatedHeight, measuredHeight),
   };
 }

@@ -1,3 +1,13 @@
+import { TABLE_AUTO_HEIGHT_STICKY_HEADER, TABLE_QUADRANT_STACK } from './classes.ts';
+
+/** The sticky header can move independently of the main body in auto-height mode. */
+export function getStickyHeaderRect(viewport: HTMLElement): DOMRect | undefined {
+  return viewport
+    .closest(`.${TABLE_QUADRANT_STACK}`)
+    ?.querySelector(`:scope > .${TABLE_AUTO_HEIGHT_STICKY_HEADER}`)
+    ?.getBoundingClientRect();
+}
+
 /** Returns the nearest ancestor that scrolls, or null when the document scrolls. */
 export function getVerticalScrollParent(element: HTMLElement): HTMLElement | null {
   for (let parent = element.parentElement; parent != null; parent = parent.parentElement) {

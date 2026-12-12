@@ -1,28 +1,41 @@
 import type { Column } from '@tanstack/react-table';
 import type {
+  BP_ColumnPinningState,
   BP_RowData,
   BP_TableFeatures,
   BP_TableInstance,
 } from '../../types.ts';
 
-/**
- * A horizontal region of columns: frozen ("start") or scrollable ("center").
- *
- * `BP_Table` renders the frozen ("start") region in the left quadrants and the
- * scrollable ("center") region in the main/top quadrants. Columns pinned to
- * the logical "end" region are not supported and are excluded from both
- * regions, matching Blueprint's left-only frozen columns.
- */
-export type ColumnRegion = 'start' | 'center';
+/** The left and right regions stay fixed while the center scrolls. */
+export type ColumnRegion = 'start' | 'center' | 'end';
 
 /** A vertical region of rows: frozen ("top") or scrollable ("center"). */
 export type RowRegion = 'top' | 'center';
 
-/** Number of columns frozen to the logical "start" (left) region. */
-export function getFrozenColumnCount<TData extends BP_RowData>(
-  table: BP_TableInstance<TData>,
-): number {
-  return table.getStartVisibleLeafColumns().length;
+export type FrozenColumnCounts = {
+  numFrozenColumns?: number;
+  numFrozenRightColumns?: number;
+};
+
+/** Counts follow visible leaf order. A side without a count keeps its TanStack pins. */
+export function getFrozenColumnPinning(
+  columns: readonly { id: string }[],
+  { numFrozenColumns, numFrozenRightColumns }: FrozenColumnCounts,
+  current: BP_ColumnPinningState,
+): BP_ColumnPinningState {
+  const start = numFrozenColumns == null
+    ? current.start
+    : columns.slice(0, Math.max(0, numFrozenColumns)).map(column => column.id);
+  const rightCount = Math.trunc(numFrozenRightColumns ?? 0);
+  const end = numFrozenRightColumns == null
+    ? current.end
+    : columns.slice(rightCount > 0 ? -rightCount : columns.length).map(column => column.id);
+  if (start.length === 0 || end.length === 0) {
+    return { start, end };
+  }
+  // Preserve the established left region when the two ranges overlap.
+  const leftIds = new Set(start);
+  return { start, end: end.filter(id => !leftIds.has(id)) };
 }
 
 /** Number of rows frozen to the "top" region. */
@@ -32,21 +45,22 @@ export function getFrozenRowCount<TData extends BP_RowData>(
   return table.getTopRows().length;
 }
 
-/** Total pixel width of the frozen (start-pinned) columns. */
-export function getFrozenColumnsWidth<TData extends BP_RowData>(
-  table: BP_TableInstance<TData>,
-): number {
-  return table.getStartTotalSize();
-}
-
 /** Ordered visible leaf columns of a pinning region. */
 export function getRegionColumns<TData extends BP_RowData>(
   table: BP_TableInstance<TData>,
   region: ColumnRegion,
 ): Array<Column<BP_TableFeatures, TData, unknown>> {
-  return region === 'start'
-    ? table.getStartVisibleLeafColumns()
-    : table.getCenterVisibleLeafColumns();
+  return table.getPinnedVisibleLeafColumns(region);
+}
+
+/** TanStack selection bounds and column drop targets use this display order. */
+export function getDisplayOrderedColumns<TData extends BP_RowData>(table: BP_TableInstance<TData>) {
+  const start = table.getStartVisibleLeafColumns();
+  const end = table.getEndVisibleLeafColumns();
+  if (start.length === 0 && end.length === 0) {
+    return table.getVisibleLeafColumns();
+  }
+  return [...start, ...table.getCenterVisibleLeafColumns(), ...end];
 }
 
 /** Total pixel width of a pinning region. */
@@ -54,23 +68,49 @@ export function getRegionWidth<TData extends BP_RowData>(
   table: BP_TableInstance<TData>,
   region: ColumnRegion,
 ): number {
-  return region === 'start' ? table.getStartTotalSize() : table.getCenterTotalSize();
+  if (region === 'start') return table.getStartTotalSize();
+  if (region === 'end') return table.getEndTotalSize();
+  return table.getCenterTotalSize();
 }
 
-/**
- * Offset of a column's leading edge in the table's display coordinate space,
- * where the frozen ("start") columns come first and the scrollable ("center")
- * columns follow, shifted by the horizontal scroll offset.
- */
+export type ColumnViewport = {
+  rowHeaderWidth: number;
+  clientWidth: number;
+  scrollLeft: number;
+};
+
+/** Translate a viewport coordinate into the local coordinates of its column region. */
+export function getColumnRegionAtX<TData extends BP_RowData>(
+  table: BP_TableInstance<TData>,
+  { rowHeaderWidth, clientWidth, scrollLeft }: ColumnViewport,
+  x: number,
+): { region: ColumnRegion; offset: number } {
+  const centerLeft = rowHeaderWidth + table.getStartTotalSize();
+  if (x < centerLeft) {
+    return { region: 'start', offset: x - rowHeaderWidth };
+  }
+  const endWidth = table.getEndTotalSize();
+  const endLeft = clientWidth - endWidth;
+  if (endWidth > 0 && x >= endLeft) {
+    return { region: 'end', offset: x - endLeft };
+  }
+  return { region: 'center', offset: x - centerLeft + scrollLeft };
+}
+
+/** Position a column's leading edge in the viewport, including the row headers. */
 export function getColumnDisplayOffset<TData extends BP_RowData>(
   table: BP_TableInstance<TData>,
   column: Column<BP_TableFeatures, TData, unknown>,
-  scrollLeft: number,
+  { rowHeaderWidth, clientWidth, scrollLeft }: ColumnViewport,
 ): number {
-  if (column.getIsPinned() === 'start') {
-    return column.getStart('start');
+  const side = column.getIsPinned();
+  if (side === 'start') {
+    return rowHeaderWidth + column.getStart('start');
   }
-  return getFrozenColumnsWidth(table) + column.getStart('center') - scrollLeft;
+  if (side === 'end') {
+    return clientWidth - table.getEndTotalSize() + column.getStart('end');
+  }
+  return rowHeaderWidth + table.getStartTotalSize() + column.getStart('center') - scrollLeft;
 }
 
 /** Pixel height of the frozen ("top") rows. */

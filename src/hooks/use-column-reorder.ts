@@ -7,8 +7,8 @@ import type {
   BP_TableInstance,
 } from '../types.ts';
 import {
-  getFrozenColumnCount,
-  getFrozenColumnsWidth,
+  getColumnRegionAtX,
+  getDisplayOrderedColumns,
   getRegionColumns,
 } from '../components/common/pinning.ts';
 
@@ -44,8 +44,6 @@ export type ColumnReorderContextValue = {
 export function useColumnReorder<TData extends BP_RowData>(
   table: BP_TableInstance<TData>,
   enableColumnReordering: boolean,
-  /** Ref to the quadrant stack element; its left edge is the grid's x-origin. */
-  gridRef: MutableRefObject<HTMLDivElement | null>,
   /** Ref to the main quadrant's scroll container (source of scroll offsets). */
   scrollContainerRef: MutableRefObject<HTMLDivElement | null>,
   /** Width of the frozen row-header column. */
@@ -54,61 +52,49 @@ export function useColumnReorder<TData extends BP_RowData>(
   const [reorderingColumnId, setReorderingColumnId] = useState<string | null>(null);
   const [guideIndex, setGuideIndex] = useState<number | null>(null);
 
-  const dragRef = useRef<{ oldIndex: number } | null>(null);
+  const draggedColumnIdRef = useRef<string | null>(null);
 
   const getGuideIndex = useCallback(
     (clientX: number): number => {
-      const originLeft = gridRef.current?.getBoundingClientRect().left ?? 0;
-      const scrollLeft = scrollContainerRef.current?.scrollLeft ?? 0;
-      const frozenColumnsWidth = getFrozenColumnsWidth(table);
-      // Pointer position relative to the columns area (after the row header).
-      const relativeX = clientX - originLeft - rowHeaderWidth;
-
-      // Frozen columns are always visible at their own offsets; the scrollable
-      // columns follow them and are shifted by the scroll offset (they can be
-      // hidden underneath the frozen columns when scrolled).
-      if (relativeX < frozenColumnsWidth) {
-        let guide = 0;
-        for (const column of getRegionColumns(table, 'start')) {
-          if (column.getStart('start') + column.getSize() / 2 < relativeX) {
-            guide++;
-          } else {
-            break;
-          }
-        }
-        return guide;
+      const viewport = scrollContainerRef.current;
+      if (viewport == null) {
+        return 0;
       }
-
-      let guide = getFrozenColumnCount(table);
-      for (const column of getRegionColumns(table, 'center')) {
-        const start = frozenColumnsWidth + column.getStart('center') - scrollLeft;
-        if (start + column.getSize() / 2 < relativeX) {
-          guide++;
-        } else {
-          break;
-        }
+      const { clientWidth, scrollLeft } = viewport;
+      const { region, offset } = getColumnRegionAtX(
+        table,
+        { clientWidth, scrollLeft, rowHeaderWidth },
+        clientX - viewport.getBoundingClientRect().left,
+      );
+      let guide = region === 'start' ? 0 : table.getStartVisibleLeafColumns().length;
+      if (region === 'end') {
+        guide += table.getCenterVisibleLeafColumns().length;
+      }
+      for (const column of getRegionColumns(table, region)) {
+        if (offset <= column.getStart(region) + column.getSize() / 2) break;
+        guide++;
       }
       return guide;
     },
-    [gridRef, rowHeaderWidth, scrollContainerRef, table],
+    [rowHeaderWidth, scrollContainerRef, table],
   );
 
   const endReorder = useCallback(
     (clientX: number) => {
-      const drag = dragRef.current;
-      dragRef.current = null;
+      const draggedColumnId = draggedColumnIdRef.current;
+      draggedColumnIdRef.current = null;
       setReorderingColumnId(null);
       setGuideIndex(null);
-      if (drag == null) {
-        return;
-      }
-      const columns = table.getVisibleLeafColumns();
-      const draggedColumnId = columns[drag.oldIndex]?.id;
       if (draggedColumnId == null) {
         return;
       }
-      const reorderedIndex = guideIndexToReorderedIndex(drag.oldIndex, getGuideIndex(clientX));
-      const nextOrder = columns.map((column) => column.id).filter((id) => id !== draggedColumnId);
+      const nextOrder = getDisplayOrderedColumns(table).map(column => column.id);
+      const oldIndex = nextOrder.indexOf(draggedColumnId);
+      if (oldIndex < 0) {
+        return;
+      }
+      const reorderedIndex = guideIndexToReorderedIndex(oldIndex, getGuideIndex(clientX));
+      nextOrder.splice(oldIndex, 1);
       nextOrder.splice(reorderedIndex, 0, draggedColumnId);
       table.setColumnOrder(nextOrder);
     },
@@ -117,7 +103,7 @@ export function useColumnReorder<TData extends BP_RowData>(
 
   const handlePointerMove = useCallback(
     (event: PointerEvent) => {
-      if (dragRef.current == null) {
+      if (draggedColumnIdRef.current == null) {
         return;
       }
       setGuideIndex(getGuideIndex(event.clientX));
@@ -138,7 +124,7 @@ export function useColumnReorder<TData extends BP_RowData>(
         return;
       }
       event.preventDefault();
-      dragRef.current = { oldIndex: column.getIndex() };
+      draggedColumnIdRef.current = column.id;
       setReorderingColumnId(column.id);
       setGuideIndex(getGuideIndex(event.clientX));
       window.addEventListener('pointermove', handlePointerMove);

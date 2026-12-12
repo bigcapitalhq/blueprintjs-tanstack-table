@@ -10,7 +10,7 @@ A Blueprint.js-styled data table for React, built on [TanStack Table v9](https:/
 
 - **Quadrant layout** — frozen column headers, row headers, and a scrollable body, rendered with Blueprint table styles.
 - **Optional row headers** — hide the row-number column and the corner menu with `enableRowHeader={false}`, mirroring Blueprint's `enableRowHeader`; the row-selection checkboxes column and frozen columns are unaffected.
-- **Frozen columns & rows** — freeze the leftmost columns (`numFrozenColumns`) and topmost rows (`numFrozenRows`) in place while the rest of the body scrolls, mirroring Blueprint's frozen areas. The column headers and row headers are always frozen, and frozen areas stay correct across column reordering, column visibility, and sorting.
+- **Frozen columns & rows** — freeze columns on the left (`numFrozenColumns`), right (`numFrozenRightColumns`), or both sides. Freeze the top rows with `numFrozenRows`.
 - **Blueprint.js v6 skin** — cells, headers, selection overlays, and resize/reorder guides all use Blueprint colors and classes, so the table fits naturally into existing Blueprint apps.
 - **Grouped column headers** — nested column definitions render on additional header rows; each group spans its child columns.
 - **Ghost cells** — when the content is smaller than the viewport, leftover space is filled with empty cells (body, column headers, and row headers) instead of a blank background, and scrolling is disabled on the filled axes (`enableGhostCells`). Use `.bp6-table-cell-ghost-row` to style every cell in a filler row below the data, including its row header and selection cell.
@@ -131,23 +131,26 @@ Enable Blueprint-style interactions with a few flags:
 />
 ```
 
-Freeze the leading columns and rows (the column and row headers are always frozen):
+Keep the first two columns, the last column, and the first row visible while scrolling.
 
 ```tsx
 <BP_Table
   data={data}
   columns={columns}
   numFrozenColumns={2}
+  numFrozenRightColumns={1}
   numFrozenRows={1}
   enableRowVirtualization
 />
 ```
 
-`numFrozenColumns` and `numFrozenRows` are derived from the table's current state: the frozen
-columns are the first N visible columns of the current column order (hiding a column shifts the
-frozen set, and dropping a column inside the frozen area freezes it), and the frozen rows are the
-first N rows of the current row model (so they follow sorting). Power users can also drive the
-regions directly through TanStack's `columnPinning` / `rowPinning` state and `column.pin()`.
+Use `numFrozenRightColumns` on its own to freeze just the right edge. Both counts follow the
+current order of visible data columns, so hiding or reordering a column updates the frozen set.
+Row numbers and checkboxes are excluded from the counts. If the counts overlap, the left side
+takes priority and each column appears once. Frozen rows follow the current sort order.
+
+To pin specific columns by ID, omit the count for that side and use TanStack's
+`columnPinning.start` (left), `columnPinning.end` (right), or `column.pin()`.
 
 State can be controlled from outside the table through the standard TanStack props:
 
@@ -324,7 +327,7 @@ Pass `renderRowDetail` to show additional content beneath a row. The disclosure
 button appears in the first visible data column and supports Enter and Space.
 `rowDetailHeight` sets the panel height in pixels (default 100). Longer content
 scrolls inside the panel. With frozen columns, the panel spans the scrollable
-columns, or the frozen columns if all columns are frozen. The example below
+columns. When all columns are frozen, the panel uses the first nonempty frozen side. The example below
 uses a person record with an optional `bio` field.
 
 ```tsx
@@ -543,7 +546,8 @@ navigation are owned by the caller.
 | `defaultRowSelection` | `BP_RowSelectionState` | — | Initial row selection for the uncontrolled mode; falls back to `initialState.rowSelection`. |
 | `onRowSelectionChange` | `(selection) => void` | — | Fires whenever the row selection changes, in both the controlled and uncontrolled modes. |
 | `enableRowVirtualization` | `boolean` | `false` | Render only visible rows (plus overscan) — scales to very large data sets. Follows the page scroll when `autoHeight` is enabled. |
-| `numFrozenColumns` | `number` | `0` | Freeze the leftmost N columns in place while the rest scroll; derived from the current column order and visibility. |
+| `numFrozenColumns` | `number` | `0` | Freeze the first N visible data columns on the left. |
+| `numFrozenRightColumns` | `number` | `0` | Freeze the last N visible data columns on the right, excluding any already frozen on the left. |
 | `numFrozenRows` | `number` | `0` | Freeze the topmost N rows in place while the rest scroll; derived from the current row model (so it follows sorting). |
 | `overscanRowCount` | `number` | `5` | Rows rendered above/below the viewport when virtualizing. |
 | `columnVisibility` | `BP_VisibilityState` | — | Controlled column visibility (`true` = visible). Convenience alias for `state.columnVisibility`. |
@@ -597,8 +601,8 @@ property:
 }
 ```
 
-Horizontal scrolling still happens inside the table, which keeps frozen columns
-(`numFrozenColumns`) working as usual. Row virtualization (`enableRowVirtualization`) composes with
+Horizontal scrolling still happens inside the table, so columns stay frozen on either edge.
+Row virtualization (`enableRowVirtualization`) composes with
 auto height: the virtualizer follows the page scroll and renders only the rows near the viewport,
 while the table still reserves the full height of all rows. The mode also composes with
 `withPagination`: each page renders at its natural height and the pagination bar follows it.
@@ -699,6 +703,8 @@ Things worth knowing:
 | `EditableCells` | Custom cell renderers (Blueprint `InputGroup`, `Checkbox`, `Tag`) with `meta.bodyCellClassName` styling. |
 | `Double Click to Edit / Input Types`, `Frozen And Virtualized` | Double-click editing for text, select, number, date, checkbox, and custom notes; draft saving/cancellation and a 1,000-row frozen/virtualized table. |
 | `FrozenColumnsAndRows` | Frozen columns and rows with focus, selection, resizing, and cross-boundary reordering. |
+| `FrozenRightColumns` | Freeze columns on either side with independent Storybook controls and virtualized rows. |
+| `FrozenRightColumnsFullWidth` | A full-width table with three scrollable columns, two frozen columns on each side, and ghost cells filling unused space. |
 | `FrozenColumnsVirtualized` | 10,000 rows with frozen columns/rows and row virtualization. |
 | `FrozenColumnsWithGhostCells` | Ghost cells filling the leftover space around frozen rows/columns. |
 | `AutoHeight` | Natural table height with the page scrolling and sticky headers/frozen rows. |
@@ -716,6 +722,7 @@ Things worth knowing:
 | `npm run build` | Type-check and build the publishable library (`dist/`: ESM + CJS bundles, `styles.css`, and `.d.ts` types). |
 | `npm run preview` | Preview the production build locally. |
 | `npm run lint` | Run ESLint. |
+| `npm test` | Run the pinning tests with Node's built-in test runner (Node 22.18+). |
 | `npm run storybook` | Start Storybook on port 6006. |
 | `npm run build-storybook` | Build a static Storybook site. |
 

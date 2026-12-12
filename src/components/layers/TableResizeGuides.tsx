@@ -6,7 +6,7 @@ import {
   TABLE_RESIZE_GUIDES,
   TABLE_VERTICAL_GUIDE,
 } from '../common/classes.ts';
-import { getColumnDisplayOffset } from '../common/pinning.ts';
+import { getColumnDisplayOffset, type ColumnViewport } from '../common/pinning.ts';
 import type {
   BP_RowData,
   BP_TableInstance,
@@ -14,11 +14,9 @@ import type {
 
 export type TableResizeGuidesProps<TData extends BP_RowData> = {
   table: BP_TableInstance<TData>;
-  rowHeaderWidth: number;
+  columnViewport: ColumnViewport;
   /** Effective height of the column-header area; offsets the horizontal guide into the body's coordinate space. */
   columnHeaderHeight: number;
-  /** Current horizontal scroll offset of the main quadrant. */
-  scrollLeft: number;
   /** Current vertical scroll offset of the main quadrant. */
   scrollTop: number;
   /** Number of frozen rows; rows before it never scroll vertically. */
@@ -37,9 +35,8 @@ export type TableResizeGuidesProps<TData extends BP_RowData> = {
  */
 export function TableResizeGuides<TData extends BP_RowData>({
   table,
-  rowHeaderWidth,
+  columnViewport,
   columnHeaderHeight,
-  scrollLeft,
   scrollTop,
   frozenRowCount,
   resizingGuideTop = null,
@@ -53,8 +50,7 @@ export function TableResizeGuides<TData extends BP_RowData>({
       : undefined;
   const columnOffset =
     resizingColumn != null
-      ? rowHeaderWidth +
-        getColumnDisplayOffset(table, resizingColumn, scrollLeft) +
+      ? getColumnDisplayOffset(table, resizingColumn, columnViewport) +
         resizingColumn.getSize() +
         (columnResizing?.deltaOffset ?? 0)
       : null;

@@ -3,7 +3,6 @@ import type { MutableRefObject, WheelEvent as ReactWheelEvent } from 'react';
 import { TABLE_AUTO_HEIGHT_STICKY_HEADER, TABLE_QUADRANT_STACK } from '../common/classes.ts';
 import { TableRowReorderContext } from '../body/table-row-reorder-context.ts';
 import {
-  getFrozenColumnsWidth,
   getFrozenRowCount,
   getFrozenRowsHeight,
 } from '../common/pinning.ts';
@@ -16,6 +15,7 @@ import {
   type BP_RowVirtualizer,
 } from '../../hooks/use-row-virtualizer.ts';
 import type { CellSelectionApi } from '../../hooks/use-cell-selection.ts';
+import type { ColumnHeaderHeightResult } from '../../hooks/use-column-header-height.ts';
 import type { RowResizingApi } from '../../hooks/use-row-resizing.ts';
 import { useRowReorder } from '../../hooks/use-row-reorder.ts';
 import type { BP_GhostCells } from '../../hooks/use-ghost-cells.ts';
@@ -46,8 +46,7 @@ export type TableQuadrantStackProps<TData extends BP_RowData> = BP_BodyPropsOpti
   enableRowHeader?: boolean;
   /** Effective (measured) height of the column-header area. */
   columnHeaderHeight: number;
-  /** Ref to attach to the rendered TOP quadrant's column-header area. */
-  columnHeaderMeasureRef: MutableRefObject<HTMLDivElement | null>;
+  columnHeaderMeasureRefs: ColumnHeaderHeightResult['refs'];
   enableColumnReordering?: boolean;
   enableSorting?: boolean;
   areCellsLoading: boolean;
@@ -65,8 +64,8 @@ export type TableQuadrantStackProps<TData extends BP_RowData> = BP_BodyPropsOpti
 };
 
 /**
- * The table's quadrant stack: four clipped quadrants (main, top, left,
- * top-left) overlaid on top of each other. Frozen columns and rows, the column
+ * The clipped quadrants share a single scrollable main body. The right
+ * quadrants mount only when needed. Frozen columns and rows, the column
  * headers, and the row headers are rendered by the frozen quadrants and stay in
  * place, while the main quadrant scrolls. The frozen quadrants' offsets follow
  * the main quadrant's scroll position, and wheel gestures over them are
@@ -85,7 +84,7 @@ export function TableQuadrantStack<TData extends BP_RowData>({
   rowHeaderWidth,
   enableRowHeader = true,
   columnHeaderHeight,
-  columnHeaderMeasureRef,
+  columnHeaderMeasureRefs,
   enableColumnReordering = false,
   enableRowReordering = false,
   onRowOrderChange,
@@ -105,8 +104,11 @@ export function TableQuadrantStack<TData extends BP_RowData>({
   const topScrollContainerRef = useRef<HTMLDivElement | null>(null);
   const leftScrollContainerRef = useRef<HTMLDivElement | null>(null);
   const topLeftScrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const rightScrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const topRightScrollContainerRef = useRef<HTMLDivElement | null>(null);
 
-  const frozenColumnsWidth = getFrozenColumnsWidth(table);
+  const leftWidth = table.getStartTotalSize();
+  const rightWidth = table.getEndTotalSize();
   const frozenRowCount = getFrozenRowCount(table);
   const frozenRowsHeight = getFrozenRowsHeight(table, rowResizing.getRowTop);
   // The row numbers and, when enabled, the row-selection checkboxes column form
@@ -142,7 +144,6 @@ export function TableQuadrantStack<TData extends BP_RowData>({
   const { contextValue, guideIndex, reorderingColumnId } = useColumnReorder(
     table,
     enableColumnReordering,
-    gridRef,
     scrollContainerRef,
     chromeWidth,
   );
@@ -164,7 +165,8 @@ export function TableQuadrantStack<TData extends BP_RowData>({
   // live at the stack level and must account for scrolling. They are only
   // stored in state while a guide is active, so ordinary scrolling does not
   // re-render the table.
-  const [scrollOffset, setScrollOffset] = useState({ left: 0, top: 0 });
+  const [guideViewport, setGuideViewport] = useState({ scrollLeft: 0, scrollTop: 0, clientWidth: 0 });
+  const columnViewport = { ...guideViewport, rowHeaderWidth: chromeWidth };
   const columnResizing = table.state.columnResizing;
   const isColumnResizeActive =
     columnResizing?.isResizingColumn != null && columnResizing.isResizingColumn !== false;
@@ -186,21 +188,29 @@ export function TableQuadrantStack<TData extends BP_RowData>({
     if (leftScrollContainerRef.current != null) {
       leftScrollContainerRef.current.scrollTop = main.scrollTop;
     }
-    if (topLeftScrollContainerRef.current != null) {
-      topLeftScrollContainerRef.current.scrollLeft = 0;
-      topLeftScrollContainerRef.current.scrollTop = 0;
+    if (rightScrollContainerRef.current != null) {
+      rightScrollContainerRef.current.scrollTop = main.scrollTop;
+    }
+    for (const corner of [topLeftScrollContainerRef.current, topRightScrollContainerRef.current]) {
+      if (corner != null) {
+        corner.scrollLeft = 0;
+        corner.scrollTop = 0;
+      }
+    }
+  }, [scrollContainerRef]);
+
+  const updateGuideViewport = useCallback(() => {
+    const main = scrollContainerRef.current;
+    if (main != null && guidesActiveRef.current) {
+      const { scrollLeft, scrollTop, clientWidth } = main;
+      setGuideViewport({ scrollLeft, scrollTop, clientWidth });
     }
   }, [scrollContainerRef]);
 
   const handleMainScroll = useCallback(() => {
     syncFrozenQuadrantScrollOffsets();
-    if (guidesActiveRef.current) {
-      const main = scrollContainerRef.current;
-      if (main != null) {
-        setScrollOffset({ left: main.scrollLeft, top: main.scrollTop });
-      }
-    }
-  }, [scrollContainerRef, syncFrozenQuadrantScrollOffsets]);
+    updateGuideViewport();
+  }, [syncFrozenQuadrantScrollOffsets, updateGuideViewport]);
 
   const measureScrollBars = useCallback(() => {
     const main = scrollContainerRef.current;
@@ -209,12 +219,13 @@ export function TableQuadrantStack<TData extends BP_RowData>({
     }
     const vertical = Math.max(0, main.offsetWidth - main.clientWidth);
     const horizontal = Math.max(0, main.offsetHeight - main.clientHeight);
+    updateGuideViewport();
     setScrollBarThickness((previous) =>
       previous.vertical === vertical && previous.horizontal === horizontal
         ? previous
         : { vertical, horizontal },
     );
-  }, [scrollContainerRef]);
+  }, [scrollContainerRef, updateGuideViewport]);
 
   const totalColumnsWidth = table.getTotalSize();
 
@@ -235,9 +246,10 @@ export function TableQuadrantStack<TData extends BP_RowData>({
     measureScrollBars();
   }, [
     columnHeaderHeight,
-    frozenColumnsWidth,
+    leftWidth,
     frozenRowsHeight,
     measureScrollBars,
+    rightWidth,
     rowResizing.totalHeight,
     totalColumnsWidth,
   ]);
@@ -246,32 +258,24 @@ export function TableQuadrantStack<TData extends BP_RowData>({
   // or row heights changed while scrolled).
   useLayoutEffect(() => {
     syncFrozenQuadrantScrollOffsets();
-  }, [columnHeaderHeight, frozenColumnsWidth, frozenRowsHeight, syncFrozenQuadrantScrollOffsets]);
+  }, [
+    columnHeaderHeight,
+    leftWidth,
+    frozenRowsHeight,
+    rightWidth,
+    scrollBarThickness,
+    syncFrozenQuadrantScrollOffsets,
+  ]);
 
   // Guides are positioned in the stack's coordinate space, so they need the
   // current scroll offsets. The offsets are captured when a guide becomes
   // active (not just while scrolling), otherwise a guide opened after a
   // programmatic scroll would be drawn at a stale position.
-  useLayoutEffect(() => {
-    if (!guidesActiveRef.current) {
-      return;
-    }
-    const main = scrollContainerRef.current;
-    if (main == null) {
-      return;
-    }
-    const left = main.scrollLeft;
-    const top = main.scrollTop;
-    if (left !== scrollOffset.left || top !== scrollOffset.top) {
-      setScrollOffset({ left, top });
-    }
-  }, [
+  useLayoutEffect(updateGuideViewport, [
     isColumnResizeActive,
     isReorderingActive,
     isRowResizeActive,
-    scrollContainerRef,
-    scrollOffset.left,
-    scrollOffset.top,
+    updateGuideViewport,
   ]);
 
   // Frozen quadrants have hidden scrollbars, so route wheel gestures to the
@@ -297,7 +301,7 @@ export function TableQuadrantStack<TData extends BP_RowData>({
   );
 
   const topQuadrantHeight = columnHeaderHeight + frozenRowsHeight;
-  const leftQuadrantWidth = chromeWidth + frozenColumnsWidth;
+  const leftQuadrantWidth = chromeWidth + leftWidth;
 
   const baseQuadrantProps = {
     table,
@@ -323,13 +327,13 @@ export function TableQuadrantStack<TData extends BP_RowData>({
     <TableQuadrant
       {...baseQuadrantProps}
       quadrantType={QuadrantType.TOP}
-      columnHeaderMeasureRef={columnHeaderMeasureRef}
+      columnHeaderMeasureRef={columnHeaderMeasureRefs.center}
       scrollContainerRef={topScrollContainerRef}
       onWheel={handleFrozenQuadrantWheel}
       style={{
         height: topQuadrantHeight,
         left: chromeWidth,
-        right: scrollBarThickness.vertical,
+        right: scrollBarThickness.vertical + rightWidth,
       }}
     />
   );
@@ -338,9 +342,22 @@ export function TableQuadrantStack<TData extends BP_RowData>({
     <TableQuadrant
       {...baseQuadrantProps}
       quadrantType={QuadrantType.TOP_LEFT}
+      columnHeaderMeasureRef={columnHeaderMeasureRefs.start}
       scrollContainerRef={topLeftScrollContainerRef}
       onWheel={handleFrozenQuadrantWheel}
       style={{ height: topQuadrantHeight, width: leftQuadrantWidth }}
+    />
+  );
+
+  const rightPosition = { right: scrollBarThickness.vertical, width: rightWidth };
+  const topRightQuadrant = rightWidth > 0 && (
+    <TableQuadrant
+      {...baseQuadrantProps}
+      quadrantType={QuadrantType.TOP_RIGHT}
+      columnHeaderMeasureRef={columnHeaderMeasureRefs.end}
+      scrollContainerRef={topRightScrollContainerRef}
+      onWheel={handleFrozenQuadrantWheel}
+      style={{ ...rightPosition, height: topQuadrantHeight }}
     />
   );
 
@@ -363,6 +380,20 @@ export function TableQuadrantStack<TData extends BP_RowData>({
         bottom: scrollBarThickness.horizontal,
         top: columnHeaderHeight,
         width: leftQuadrantWidth,
+      }}
+    />
+  );
+
+  const rightQuadrant = rightWidth > 0 && (
+    <TableQuadrant
+      {...baseQuadrantProps}
+      quadrantType={QuadrantType.RIGHT}
+      scrollContainerRef={rightScrollContainerRef}
+      onWheel={handleFrozenQuadrantWheel}
+      style={{
+        ...rightPosition,
+        bottom: scrollBarThickness.horizontal,
+        top: columnHeaderHeight,
       }}
     />
   );
@@ -392,19 +423,21 @@ export function TableQuadrantStack<TData extends BP_RowData>({
                 }}
               >
                 {topQuadrant}
+                {topRightQuadrant}
                 {topLeftQuadrant}
               </div>
             ) : null}
             {mainQuadrant}
             {autoHeight ? null : topQuadrant}
+            {rightQuadrant}
             {leftQuadrant}
+            {autoHeight ? null : topRightQuadrant}
             {autoHeight ? null : topLeftQuadrant}
             <TableResizeGuides
               table={table}
-              rowHeaderWidth={chromeWidth}
+              columnViewport={columnViewport}
               columnHeaderHeight={columnHeaderHeight}
-              scrollLeft={scrollOffset.left}
-              scrollTop={scrollOffset.top}
+              scrollTop={guideViewport.scrollTop}
               frozenRowCount={frozenRowCount}
               resizingGuideTop={rowResizing.resizingGuideTop}
               resizingRowIndex={rowResizing.resizingRowIndex}
@@ -413,8 +446,7 @@ export function TableQuadrantStack<TData extends BP_RowData>({
               table={table}
               reorderingColumnId={reorderingColumnId}
               guideIndex={guideIndex}
-              rowHeaderWidth={chromeWidth}
-              scrollLeft={scrollOffset.left}
+              columnViewport={columnViewport}
             />
           </TableSelectionContext.Provider>
         </TableColumnReorderContext.Provider>

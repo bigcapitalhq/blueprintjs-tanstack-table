@@ -779,6 +779,8 @@ type WidePerson = {
   salary: number;
 };
 
+type WideStory = StoryObj<BP_TableProps<WidePerson>>;
+
 const wideHelper = createColumnHelper<BP_TableFeatures, WidePerson>();
 
 const wideColumns = wideHelper.columns([
@@ -831,6 +833,57 @@ export const FrozenColumnsAndRows: Story = {
       </p>
     </div>
   ),
+};
+
+export const FrozenRightColumns: WideStory = {
+  args: {
+    data: wideData,
+    columns: wideColumns,
+    numFrozenColumns: 1,
+    numFrozenRightColumns: 2,
+    numFrozenRows: 1,
+    enableColumnReordering: true,
+    enableSorting: true,
+    enableFocusedCell: true,
+    enableRowVirtualization: true,
+  },
+  argTypes: {
+    numFrozenColumns: { control: { type: 'number', min: 0, step: 1 } },
+    numFrozenRightColumns: { control: { type: 'number', min: 0, step: 1 } },
+  },
+  decorators: [
+    (Story) => (
+      <div className="bp-table-demo-wrapper" style={{ maxWidth: 680 }}>
+        <Story />
+        <p className="bp-table-demo-hint">
+          Scroll across the table or drag a column to either edge. Set the left count to zero
+          to freeze only the rightmost columns.
+        </p>
+      </div>
+    ),
+  ],
+};
+
+export const FrozenRightColumnsFullWidth: WideStory = {
+  parameters: { layout: 'fullscreen' },
+  args: {
+    ...FrozenRightColumns.args,
+    data: wideData.slice(0, 8),
+    enableGhostCells: true,
+    numFrozenColumns: 2,
+    numFrozenRightColumns: 2,
+  },
+  decorators: [
+    (Story) => (
+      <div className="bp-table-demo-wrapper" style={{ width: '100%' }}>
+        <Story />
+        <p className="bp-table-demo-hint">
+          Ghost cells fill the space below the rows and between Location and the frozen Age
+          and Salary columns. Narrow the canvas to scroll Team, Role, and Location.
+        </p>
+      </div>
+    ),
+  ],
 };
 
 const virtualizedWideData: WidePerson[] = Array.from({ length: 10_000 }, (_, index) => ({
@@ -937,7 +990,7 @@ export const FrozenColumnsWithGhostCells: Story = {
   },
 };
 
-export const AutoHeight: Story = {
+export const AutoHeight: WideStory = {
   args: {
     data: wideData.slice(0, 60),
     columns: wideColumns,
@@ -966,7 +1019,7 @@ export const AutoHeight: Story = {
   ],
 };
 
-export const AutoHeightVirtualized: Story = {
+export const AutoHeightVirtualized: WideStory = {
   args: {
     data: virtualizedWideData,
     columns: wideColumns,

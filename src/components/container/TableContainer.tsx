@@ -129,7 +129,7 @@ export function TableContainer<TData extends BP_RowData>({
   // Column headers may render multiple rows (grouped columns) or grow with
   // custom content, so the effective height is measured and shared by the
   // quadrant layout, focus/selection, and ghost cells.
-  const { ref: columnHeaderMeasureRef, height: resolvedColumnHeaderHeight } = useColumnHeaderHeight({
+  const { refs: columnHeaderMeasureRefs, height: resolvedColumnHeaderHeight } = useColumnHeaderHeight({
     minHeight: columnHeaderHeight,
     headerRowCount: table.getHeaderGroups().length,
   });
@@ -210,7 +210,7 @@ export function TableContainer<TData extends BP_RowData>({
         rowHeaderWidth={rowHeaderWidth}
         enableRowHeader={enableRowHeader}
         columnHeaderHeight={resolvedColumnHeaderHeight}
-        columnHeaderMeasureRef={columnHeaderMeasureRef}
+        columnHeaderMeasureRefs={columnHeaderMeasureRefs}
         enableColumnReordering={enableColumnReordering}
         enableRowReordering={enableRowReordering}
         onRowOrderChange={onRowOrderChange}

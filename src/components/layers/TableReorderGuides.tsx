@@ -6,8 +6,9 @@ import {
   TABLE_VERTICAL_GUIDE,
 } from '../common/classes.ts';
 import {
-  getFrozenColumnsWidth,
-  getRegionWidth,
+  getColumnDisplayOffset,
+  getDisplayOrderedColumns,
+  type ColumnViewport,
 } from '../common/pinning.ts';
 import type {
   BP_RowData,
@@ -18,14 +19,12 @@ export type TableReorderGuidesProps<TData extends BP_RowData> = {
   table: BP_TableInstance<TData>;
   reorderingColumnId: string | null;
   guideIndex: number | null;
-  rowHeaderWidth: number;
-  /** Current horizontal scroll offset of the main quadrant. */
-  scrollLeft: number;
+  columnViewport: ColumnViewport;
 };
 
 /**
  * Preview guide shown while a column is being dragged. `guideIndex` is a
- * boundary in the natural column order (0..numColumns); the guide is drawn at
+ * boundary in the display order (0..numColumns); the guide is drawn at
  * the display offset of that boundary. Boundaries inside the frozen region are
  * fixed, while boundaries in the scrollable region follow the main quadrant's
  * horizontal scroll offset — mirroring Blueprint's quadrant-aware guide.
@@ -34,38 +33,31 @@ export function TableReorderGuides<TData extends BP_RowData>({
   table,
   reorderingColumnId,
   guideIndex,
-  rowHeaderWidth,
-  scrollLeft,
+  columnViewport,
 }: TableReorderGuidesProps<TData>) {
   if (reorderingColumnId == null || guideIndex == null) {
     return null;
   }
 
-  const columns = table.getVisibleLeafColumns();
-  const frozenColumnCount = table.getStartVisibleLeafColumns().length;
-  const guideColumn = columns[guideIndex];
-  const frozenColumnsWidth = getFrozenColumnsWidth(table);
-
+  const columns = getDisplayOrderedColumns(table);
+  const column = columns[guideIndex];
   let guideX: number;
-  if (guideIndex <= frozenColumnCount) {
-    // The boundary sits inside (or at the end of) the frozen region, which
-    // never scrolls.
-    guideX =
-      guideIndex < frozenColumnCount && guideColumn != null
-        ? guideColumn.getStart('start')
-        : frozenColumnsWidth;
-  } else if (guideColumn != null) {
-    guideX = frozenColumnsWidth + guideColumn.getStart('center') - scrollLeft;
+  if (column == null) {
+    const last = columns[guideIndex - 1];
+    if (last == null) return null;
+    guideX = getColumnDisplayOffset(table, last, columnViewport) + last.getSize();
+  } else if (column === table.getCenterVisibleLeafColumns()[0]) {
+    // Keep the first drop target visible when the center has scrolled under the left edge.
+    guideX = columnViewport.rowHeaderWidth + table.getStartTotalSize();
   } else {
-    // The boundary sits after every column.
-    guideX = frozenColumnsWidth + getRegionWidth(table, 'center') - scrollLeft;
+    guideX = getColumnDisplayOffset(table, column, columnViewport);
   }
 
   return (
     <div className={classNames(TABLE_RESIZE_GUIDES, TABLE_OVERLAY_LAYER)}>
       <div
         className={classNames(TABLE_OVERLAY, TABLE_VERTICAL_GUIDE)}
-        style={{ left: rowHeaderWidth + guideX }}
+        style={{ left: guideX }}
       />
     </div>
   );
