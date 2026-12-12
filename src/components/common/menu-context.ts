@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import type { Cell, Row } from '@tanstack/react-table';
+import { getCellAtCoordinates } from './cell-selection.ts';
 import type {
   BP_RowData,
   BP_TableFeatures,
@@ -99,7 +100,7 @@ export class BP_MenuContextImpl<TData extends BP_RowData> implements BP_MenuCont
     this.numCols = numCols;
     this.regions = Regions.overlapsRegion(selectedRegions, target) ? selectedRegions : [target];
     this.targetRow = table.getRowModel().rows[target.rows[0]];
-    this.targetCell = this.targetRow?.getVisibleCells()[target.cols[0]];
+    this.targetCell = getCellAtCoordinates(table, { row: target.rows[0], col: target.cols[0] });
   }
 
   public getTarget(): NonNullRegion {

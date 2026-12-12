@@ -94,7 +94,20 @@ for all borders with minimal duplication. See the bottom of this file.
     box-shadow: $inset-border-bottom-default $border-color, $inset-border-right-frozen $border-color;
   }
 
-  .#{$ns}-table-quadrant-top .#{$ns}-table-cell.#{$ns}-table-last-in-column {
+  .#{$ns}-table-quadrant-right,
+  .#{$ns}-table-quadrant-top-right {
+    &::after {
+      background: $border-color;
+      content: "";
+      inset: 0 auto 0 0;
+      pointer-events: none;
+      position: absolute;
+      width: $frozen-cell-border-width;
+    }
+  }
+
+  .#{$ns}-table-quadrant-top .#{$ns}-table-cell.#{$ns}-table-last-in-column,
+  .#{$ns}-table-quadrant-top-right .#{$ns}-table-cell.#{$ns}-table-last-in-column {
     box-shadow: $inset-border-bottom-frozen $border-color, $inset-border-right-default $border-color;
   }
 }

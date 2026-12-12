@@ -78,6 +78,16 @@
   z-index: $table-quadrant-z-index-top;
 }
 
+.#{$ns}-table-quadrant-right {
+  left: auto;
+  z-index: $table-quadrant-z-index-left;
+}
+
+.#{$ns}-table-quadrant-top-right {
+  left: auto;
+  z-index: $table-quadrant-z-index-top-left;
+}
+
 .#{$ns}-table-quadrant-left {
   // animate width changes on scroll end
   transition: width $table-transition-duration $table-transition-ease;

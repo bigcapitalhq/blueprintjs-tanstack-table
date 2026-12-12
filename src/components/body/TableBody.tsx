@@ -36,7 +36,7 @@ export type TableBodyProps<TData extends BP_RowData> = HTMLPropsRef<HTMLDivEleme
   table: BP_TableInstance<TData>;
   enableCellHover: boolean;
   renderRowDetail?: BP_RowDetailRenderer<TData>;
-  /** Which column region this body renders: frozen ("start") or scrollable ("center"). */
+  /** Which column region this body renders. */
   columnRegion: ColumnRegion;
   /** Which row region this body renders: frozen ("top") or scrollable ("center"). */
   rowRegion: RowRegion;
@@ -89,8 +89,13 @@ export function TableBody<TData extends BP_RowData>({
     : rowResizing.totalHeight - rowResizing.getRowTop(frozenRowCount);
   const regionWidth = getRegionWidth(table, columnRegion);
 
-  const firstColumnRegion = table.getStartVisibleLeafColumns().length > 0 ? 'start' : 'center';
-  const detailColumnRegion = table.getCenterVisibleLeafColumns().length > 0 ? 'center' : 'start';
+  const hasCenterColumns = table.getCenterVisibleLeafColumns().length > 0;
+  const firstColumnRegion = table.getStartVisibleLeafColumns().length > 0
+    ? 'start'
+    : hasCenterColumns ? 'center' : 'end';
+  const detailColumnRegion = hasCenterColumns ? 'center' : firstColumnRegion;
+  // The main scroll range must let the last center cell clear the right overlay.
+  const rightSpacer = !isTopRegion && columnRegion === 'center' ? table.getEndTotalSize() : 0;
 
   const isVirtualized = !isTopRegion && rowVirtualizer != null;
   const virtualRows = isVirtualized ? rowVirtualizer.getVirtualItems() : undefined;
@@ -108,7 +113,7 @@ export function TableBody<TData extends BP_RowData>({
       className={classNames(TABLE_QUADRANT_BODY_CONTAINER, className)}
       style={{ paddingLeft: offsetLeft, paddingTop: offsetTop }}
     >
-      <div>
+      <div style={rightSpacer > 0 ? { width: regionWidth + rightSpacer } : undefined}>
         <ContextMenu
           className={classNames(TABLE_BODY_VIRTUAL_CLIENT, TABLE_CELL_CLIENT)}
           style={{ height: regionHeight, width: regionWidth }}
@@ -125,8 +130,11 @@ export function TableBody<TData extends BP_RowData>({
               if (row == null) {
                 return null;
               }
-              const cells =
-                columnRegion === 'start' ? row.getStartVisibleCells() : row.getCenterVisibleCells();
+              const cells = columnRegion === 'start'
+                ? row.getStartVisibleCells()
+                : columnRegion === 'end'
+                  ? row.getEndVisibleCells()
+                  : row.getCenterVisibleCells();
               const rowTop = rowResizing.getRowTop(rowIndex) - regionTop;
               const rowHeight = rowResizing.getRowHeight(rowIndex);
               const detailHeight = rowResizing.getRowSpanHeight(rowIndex) - rowHeight;

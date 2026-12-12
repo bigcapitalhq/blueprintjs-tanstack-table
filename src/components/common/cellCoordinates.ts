@@ -5,11 +5,12 @@ import type {
 } from '../../types.ts';
 import {
   getColumnIndexAtRegionOffset,
-  getFrozenColumnsWidth,
+  getColumnRegionAtX,
   getFrozenRowsHeight,
   getRowIndexAtRegionOffset,
 } from './pinning.ts';
 import type { CellCoordinates } from './region.ts';
+import { getStickyHeaderRect } from './vertical-scrolling.ts';
 
 export type CellLookupOptions<TData extends BP_RowData> = {
   table: BP_TableInstance<TData>;
@@ -31,11 +32,7 @@ export type CellLookupOptions<TData extends BP_RowData> = {
  *
  * The main scroll container spans the whole table, so the point can be mapped
  * to viewport-relative offsets within the columns area (right of the
- * row-header column) and the rows area (below the column headers). The frozen
- * columns/rows are pinned to the leading edge of those areas and never scroll;
- * the scrollable region starts after them and is shifted by the container's
- * scroll offset. This works from any quadrant, which makes selection drags
- * that cross the frozen/scrollable boundary behave correctly.
+ * row-header column) and the rows area (below the column headers).
  */
 export function getCellFromClientPoint<TData extends BP_RowData>(
   {
@@ -54,27 +51,18 @@ export function getCellFromClientPoint<TData extends BP_RowData>(
     return undefined;
   }
   const rect = element.getBoundingClientRect();
-  // Pointer position within the table's viewport, relative to the rows area
-  // (right of the row-header column) and the columns area (below the column
-  // headers).
-  const viewportX = clientX - rect.left;
-  const viewportY = clientY - rect.top;
-
-  const frozenColumnsWidth = getFrozenColumnsWidth(table);
+  const { clientWidth, scrollLeft } = element;
+  const { region, offset } = getColumnRegionAtX(
+    table,
+    { clientWidth, scrollLeft, rowHeaderWidth },
+    clientX - rect.left,
+  );
+  const col = getColumnIndexAtRegionOffset(table, region, offset);
   const frozenRowsHeight = getFrozenRowsHeight(table, getRowTop);
+  const headerTop = frozenRowsHeight > 0 ? getStickyHeaderRect(element)?.top : undefined;
+  const frozenRowY = clientY - (headerTop ?? rect.top) - columnHeaderHeight;
+  const centerRowY = clientY - rect.top - columnHeaderHeight - frozenRowsHeight + element.scrollTop;
 
-  // The frozen columns/rows are pinned to the leading edge of the viewport and
-  // never scroll; the scrollable region starts after them and is shifted by
-  // the scroll offset.
-  const frozenColumnX = viewportX - rowHeaderWidth;
-  const centerColumnX = frozenColumnX - frozenColumnsWidth + element.scrollLeft;
-  const frozenRowY = viewportY - columnHeaderHeight;
-  const centerRowY = frozenRowY - frozenRowsHeight + element.scrollTop;
-
-  const col =
-    frozenColumnX >= 0 && frozenColumnX < frozenColumnsWidth
-      ? getColumnIndexAtRegionOffset(table, 'start', frozenColumnX)
-      : getColumnIndexAtRegionOffset(table, 'center', centerColumnX);
   const row =
     frozenRowY >= 0 && frozenRowY < frozenRowsHeight
       ? getRowIndexAtRegionOffset(table, 'top', frozenRowY, getRowTop, getRowHeight)

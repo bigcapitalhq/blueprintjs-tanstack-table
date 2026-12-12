@@ -2,7 +2,7 @@ import classNames from 'classnames';
 import type {
   CSSProperties,
   MutableRefObject,
-  ReactNode,
+  RefCallback,
   UIEventHandler,
   WheelEventHandler,
 } from 'react';
@@ -11,13 +11,14 @@ import {
   TABLE_QUADRANT,
   TABLE_QUADRANT_LEFT,
   TABLE_QUADRANT_MAIN,
+  TABLE_QUADRANT_RIGHT,
   TABLE_QUADRANT_SCROLL_CONTAINER,
   TABLE_QUADRANT_TOP,
   TABLE_QUADRANT_TOP_LEFT,
+  TABLE_QUADRANT_TOP_RIGHT,
   TABLE_TOP_CONTAINER,
 } from '../common/classes.ts';
 import {
-  getFrozenColumnsWidth,
   getFrozenRowsHeight,
   type ColumnRegion,
   type RowRegion,
@@ -50,8 +51,7 @@ export type TableQuadrantProps<TData extends BP_RowData> = BP_BodyPropsOptions<T
   enableRowHeader?: boolean;
   /** Effective (measured) height of the column-header area. */
   columnHeaderHeight: number;
-  /** Ref used to measure the rendered column-header height (TOP quadrant only). */
-  columnHeaderMeasureRef?: MutableRefObject<HTMLDivElement | null>;
+  columnHeaderMeasureRef?: RefCallback<HTMLDivElement>;
   enableSorting?: boolean;
   areCellsLoading: boolean;
   areColumnHeadersLoading: boolean;
@@ -69,35 +69,18 @@ export type TableQuadrantProps<TData extends BP_RowData> = BP_BodyPropsOptions<T
   selectionColumnWidth?: number;
 };
 
-function quadrantCssClass(quadrantType: QuadrantType) {
-  switch (quadrantType) {
-    case QuadrantType.MAIN:
-      return TABLE_QUADRANT_MAIN;
-    case QuadrantType.TOP:
-      return TABLE_QUADRANT_TOP;
-    case QuadrantType.LEFT:
-      return TABLE_QUADRANT_LEFT;
-    case QuadrantType.TOP_LEFT:
-      return TABLE_QUADRANT_TOP_LEFT;
-    default:
-      return undefined;
-  }
-}
+const quadrantLayout = {
+  [QuadrantType.MAIN]: { className: TABLE_QUADRANT_MAIN, columns: 'center', rows: 'center' },
+  [QuadrantType.TOP]: { className: TABLE_QUADRANT_TOP, columns: 'center', rows: 'top' },
+  [QuadrantType.LEFT]: { className: TABLE_QUADRANT_LEFT, columns: 'start', rows: 'center' },
+  [QuadrantType.TOP_LEFT]: { className: TABLE_QUADRANT_TOP_LEFT, columns: 'start', rows: 'top' },
+  [QuadrantType.RIGHT]: { className: TABLE_QUADRANT_RIGHT, columns: 'end', rows: 'center' },
+  [QuadrantType.TOP_RIGHT]: { className: TABLE_QUADRANT_TOP_RIGHT, columns: 'end', rows: 'top' },
+} satisfies Record<QuadrantType, { className: string; columns: ColumnRegion; rows: RowRegion }>;
 
 /**
- * One quadrant of the table. The quadrant type determines which regions it
- * renders:
- *
- * - `MAIN` renders the scrollable ("center") columns and rows. It is the only
- *   quadrant with visible scrollbars and the only one that handles keyboard
- *   focus; the other quadrants sync their scroll offsets from it.
- * - `TOP` renders the column headers and the frozen ("top") rows.
- * - `LEFT` renders the row headers and the frozen ("start") columns.
- * - `TOP_LEFT` renders the corner menu, the frozen column headers, the frozen
- *   row headers, and the cells frozen in both directions.
- *
- * Each quadrant's content is padded with spacers so the quadrants that scroll
- * share the main quadrant's scroll ranges.
+ * The main quadrant owns the scrollbars. Spacers keep each scrolling region
+ * aligned with it, including the rows beneath the frozen header band.
  */
 export function TableQuadrant<TData extends BP_RowData>({
   quadrantType,
@@ -125,26 +108,23 @@ export function TableQuadrant<TData extends BP_RowData>({
   selectionColumnWidth = 0,
 }: TableQuadrantProps<TData>) {
   const isMain = quadrantType === QuadrantType.MAIN;
-  const isTopQuadrant =
-    quadrantType === QuadrantType.TOP || quadrantType === QuadrantType.TOP_LEFT;
-  const isLeftQuadrant =
-    quadrantType === QuadrantType.LEFT || quadrantType === QuadrantType.TOP_LEFT;
-  const columnRegion: ColumnRegion = isLeftQuadrant ? 'start' : 'center';
-  const rowRegion: RowRegion = isTopQuadrant ? 'top' : 'center';
-  const showsColumnHeaders =
-    quadrantType === QuadrantType.TOP || quadrantType === QuadrantType.TOP_LEFT;
-  const showsMenu = quadrantType === QuadrantType.TOP_LEFT;
+  const { className, columns: columnRegion, rows: rowRegion } = quadrantLayout[quadrantType];
+  const showsColumnHeaders = rowRegion === 'top';
+  const showsRowHeaders = columnRegion === 'start';
 
   const selection = useTableSelection();
   // A click in a frozen quadrant gives its scroll container browser focus.
-  const acceptsKeyboardEvents = isMain || selection?.handleCopy != null;
-  const frozenColumnsWidth = getFrozenColumnsWidth(table);
+  const acceptsKeyboardEvents = isMain || selection?.focusContainer != null || selection?.handleCopy != null;
+  const leftWidth = table.getStartTotalSize();
   const frozenRowsHeight = getFrozenRowsHeight(table, rowResizing.getRowTop);
   // The row-number column collapses when the row headers are disabled; the
   // selection column (when enabled) still occupies the frozen chrome.
   const rowNumberColumnWidth = enableRowHeader ? rowHeaderWidth : 0;
 
-  const renderBody = (offsetTop: number, offsetLeft: number) => (
+  const leftQuadrantWidth = rowNumberColumnWidth + selectionColumnWidth + leftWidth;
+  const offsetLeft = isMain ? leftQuadrantWidth : columnRegion === 'center' ? leftWidth : 0;
+  const offsetTop = isMain ? columnHeaderHeight + frozenRowsHeight : 0;
+  const body = (
     <TableBody
       table={table}
       enableCellHover={enableCellHover}
@@ -165,13 +145,10 @@ export function TableQuadrant<TData extends BP_RowData>({
 
   const columnHeaderArea = showsColumnHeaders ? (
     <div
-      ref={quadrantType === QuadrantType.TOP ? columnHeaderMeasureRef : undefined}
       className={TABLE_TOP_CONTAINER}
-      // The scrollable region of the TOP quadrant starts after the frozen
-      // columns, which are covered by the TOP_LEFT quadrant.
-      style={columnRegion === 'center' ? { paddingLeft: frozenColumnsWidth } : undefined}
+      style={{ minHeight: columnHeaderHeight, paddingLeft: offsetLeft }}
     >
-      {showsMenu && (
+      {showsRowHeaders && (
         <>
           {enableRowHeader && (
             <TableMenu width={rowHeaderWidth} height={columnHeaderHeight} />
@@ -188,6 +165,7 @@ export function TableQuadrant<TData extends BP_RowData>({
       )}
       <TableColumnHeaders
         table={table}
+        measureRef={columnHeaderMeasureRef}
         columnRegion={columnRegion}
         enableSorting={enableSorting}
         areColumnHeadersLoading={areColumnHeadersLoading}
@@ -196,80 +174,25 @@ export function TableQuadrant<TData extends BP_RowData>({
     </div>
   ) : undefined;
 
-  let content: ReactNode;
-  switch (quadrantType) {
-    case QuadrantType.MAIN:
-      // The main quadrant fills the whole table; its content is offset so the
-      // frozen rows/columns and the headers (rendered by the other quadrants)
-      // align with it without scrolling.
-      content = renderBody(
-        columnHeaderHeight + frozenRowsHeight,
-        rowNumberColumnWidth + selectionColumnWidth + frozenColumnsWidth,
-      );
-      break;
-    case QuadrantType.TOP:
-      content = (
-        <>
-          {columnHeaderArea}
-          {/* Frozen rows of the scrollable columns; the frozen columns are covered by TOP_LEFT. */}
-          {renderBody(0, frozenColumnsWidth)}
-        </>
-      );
-      break;
-    case QuadrantType.LEFT:
-      content = (
-        // The frozen rows' band at the top is covered by the TOP_LEFT quadrant.
-        <div style={{ paddingTop: frozenRowsHeight }}>
-          <div
-            className={TABLE_BOTTOM_CONTAINER}
-            style={{ width: rowNumberColumnWidth + selectionColumnWidth + frozenColumnsWidth }}
-          >
-            <TableRowHeaders
-              table={table}
-              rowRegion="center"
-              rowHeaderWidth={rowHeaderWidth}
-              enableRowHeader={enableRowHeader}
-              selectionColumnWidth={selectionColumnWidth}
-              areRowHeadersLoading={areRowHeadersLoading}
-              rowVirtualizer={rowVirtualizer}
-              rowResizing={rowResizing}
-              ghosts={ghosts}
-            />
-            {renderBody(0, 0)}
-          </div>
-        </div>
-      );
-      break;
-    case QuadrantType.TOP_LEFT:
-      content = (
-        <>
-          {columnHeaderArea}
-          <div
-            className={TABLE_BOTTOM_CONTAINER}
-            style={{ width: rowNumberColumnWidth + selectionColumnWidth + frozenColumnsWidth }}
-          >
-            <TableRowHeaders
-              table={table}
-              rowRegion="top"
-              rowHeaderWidth={rowHeaderWidth}
-              enableRowHeader={enableRowHeader}
-              selectionColumnWidth={selectionColumnWidth}
-              areRowHeadersLoading={areRowHeadersLoading}
-              rowVirtualizer={rowVirtualizer}
-              rowResizing={rowResizing}
-              ghosts={ghosts}
-            />
-            {renderBody(0, 0)}
-          </div>
-        </>
-      );
-      break;
-    default:
-      content = undefined;
-  }
+  const bodyArea = showsRowHeaders ? (
+    <div className={TABLE_BOTTOM_CONTAINER} style={{ width: leftQuadrantWidth }}>
+      <TableRowHeaders
+        table={table}
+        rowRegion={rowRegion}
+        rowHeaderWidth={rowHeaderWidth}
+        enableRowHeader={enableRowHeader}
+        selectionColumnWidth={selectionColumnWidth}
+        areRowHeadersLoading={areRowHeadersLoading}
+        rowVirtualizer={rowVirtualizer}
+        rowResizing={rowResizing}
+        ghosts={ghosts}
+      />
+      {body}
+    </div>
+  ) : body;
 
   return (
-    <div className={classNames(TABLE_QUADRANT, quadrantCssClass(quadrantType))} style={style}>
+    <div className={classNames(TABLE_QUADRANT, className)} style={style}>
       <div
         ref={scrollContainerRef}
         className={TABLE_QUADRANT_SCROLL_CONTAINER}
@@ -279,7 +202,10 @@ export function TableQuadrant<TData extends BP_RowData>({
         onScroll={onScroll}
         onWheel={onWheel}
       >
-        {content}
+        {columnHeaderArea}
+        {isMain || showsColumnHeaders
+          ? bodyArea
+          : <div style={{ paddingTop: frozenRowsHeight }}>{bodyArea}</div>}
       </div>
     </div>
   );

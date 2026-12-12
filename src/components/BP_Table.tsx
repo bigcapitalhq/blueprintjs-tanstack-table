@@ -187,15 +187,17 @@ export type BP_TableProps<TData extends BP_RowData> =
      */
     enableRowVirtualization?: boolean;
     /**
-     * Number of leftmost columns that are frozen (pinned in place) while all
-     * other columns remain scrollable, mirroring Blueprint's
-     * `numFrozenColumns`. The frozen columns are derived from the current
-     * column order and column visibility, so reordering and hiding columns
-     * keeps freezing correct. Column headers and row headers are always frozen.
-     *
+     * Freeze the leftmost visible columns in the current column order.
+     * Row numbers and selection checkboxes are separate from this count.
      * @default 0
      */
     numFrozenColumns?: number;
+    /**
+     * Freeze the rightmost visible columns in the current column order.
+     * Columns already frozen by `numFrozenColumns` stay on the left.
+     * @default 0
+     */
+    numFrozenRightColumns?: number;
     /**
      * Number of topmost rows that are frozen (pinned in place) while all other
      * rows remain scrollable, mirroring Blueprint's `numFrozenRows`. The frozen
@@ -328,7 +330,8 @@ export function BP_Table<TData extends BP_RowData>({
   selectionModes,
   autoHeight = false,
   enableRowVirtualization = false,
-  numFrozenColumns = 0,
+  numFrozenColumns,
+  numFrozenRightColumns,
   numFrozenRows = 0,
   overscanRowCount = DEFAULT_OVERSCAN_ROW_COUNT,
   columnVisibility,
@@ -391,7 +394,7 @@ export function BP_Table<TData extends BP_RowData>({
     }
   }, [paginationRowCount, reportRowCount]);
 
-  useFreezePinning({ table, numFrozenColumns, numFrozenRows });
+  useFreezePinning({ table, numFrozenColumns, numFrozenRightColumns, numFrozenRows });
 
   const areCellsLoading = hasLoadingOption(loadingOptions, TableLoadingOption.CELLS);
   const areColumnHeadersLoading = hasLoadingOption(

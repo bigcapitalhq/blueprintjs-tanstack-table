@@ -1,5 +1,5 @@
-import type { Cell, Column } from '@tanstack/react-table';
-import type { CellSelectionRange } from '@tanstack/react-table';
+import type { Cell, CellSelectionRange } from '@tanstack/react-table';
+import { getDisplayOrderedColumns } from './pinning.ts';
 import type {
   BP_RowData,
   BP_TableFeatures,
@@ -27,66 +27,30 @@ import {
  *   when the table is not paginated).
  * - Column indexes index the columns in their actual render order: start
  *   pinned first, then center, then end — not `column.getIndex()`, which
- *   indexes the unpinned visible leaf order. The two orders coincide while
- *   `BP_Table`'s frozen columns are a prefix of the column order (the normal
- *   case), and this module translates between them so the overlays stay
- *   correct even when pinning is driven directly through TanStack state.
+ *   indexes the unpinned visible leaf order. Both orders coincide for
+ *   count-based freezing, but manual pins may move any column to either edge.
  */
 
-/**
- * Returns the visible leaf columns in the order the table actually renders
- * them (start pinned first, then center, then end), mirroring the index space
- * the cell selection plugin's bounds use.
- */
-export function getDisplayOrderedColumns<TData extends BP_RowData>(
-  table: BP_TableInstance<TData>,
-): Array<Column<BP_TableFeatures, TData, unknown>> {
-  const columns = table.getVisibleLeafColumns();
-  const pinning = table.state.columnPinning;
-  if (pinning == null || (pinning.start?.length ?? 0) + (pinning.end?.length ?? 0) === 0) {
-    return columns;
+/** A contiguous range in one order can contain gaps in the other. */
+function mapColumnIntervals(
+  indexMap: readonly number[],
+  from: number,
+  to: number,
+): CellInterval[] {
+  if (from === 0 && to === indexMap.length - 1) {
+    return [[from, to]];
   }
-  const byId = new Map(columns.map((column) => [column.id, column]));
-  const start = (pinning.start ?? [])
-    .map((id) => byId.get(id))
-    .filter((column): column is Column<BP_TableFeatures, TData, unknown> => column != null);
-  const end = (pinning.end ?? [])
-    .map((id) => byId.get(id))
-    .filter((column): column is Column<BP_TableFeatures, TData, unknown> => column != null);
-  const startIds = new Set(start.map((column) => column.id));
-  const endIds = new Set(end.map((column) => column.id));
-  const center = columns.filter((column) => !startIds.has(column.id) && !endIds.has(column.id));
-  return [...start, ...center, ...end];
-}
-
-/**
- * Maps an inclusive display-order column index interval to an inclusive
- * interval of natural column indexes (`column.getIndex()`), the coordinate
- * space `BP_Table` renders and its region APIs use. When the two orders
- * coincide (the normal case) this is the identity.
- */
-function mapDisplayColumnInterval(
-  displayToNatural: readonly number[],
-  minDisplay: number,
-  maxDisplay: number,
-): CellInterval | null {
-  if (displayToNatural.length === 0) {
-    return null;
-  }
-  const from = Math.max(0, Math.min(minDisplay, displayToNatural.length - 1));
-  const to = Math.max(0, Math.min(maxDisplay, displayToNatural.length - 1));
-  let naturalMin = Number.POSITIVE_INFINITY;
-  let naturalMax = Number.NEGATIVE_INFINITY;
-  for (let index = from; index <= to; index++) {
-    const natural = displayToNatural[index];
-    if (natural < naturalMin) {
-      naturalMin = natural;
-    }
-    if (natural > naturalMax) {
-      naturalMax = natural;
+  const indexes = indexMap.slice(from, to + 1).sort((a, b) => a - b);
+  const intervals: CellInterval[] = [];
+  for (const index of indexes) {
+    const previous = intervals[intervals.length - 1];
+    if (previous != null && previous[1] + 1 === index) {
+      previous[1] = index;
+    } else {
+      intervals.push([index, index]);
     }
   }
-  return [naturalMin, naturalMax];
+  return intervals;
 }
 
 /**
@@ -179,22 +143,11 @@ export function getSelectedCellRegions<TData extends BP_RowData>(
   const regions: Region[] = [];
   for (const bound of bounds) {
     const rowInterval = mapDisplayRowInterval(rows, bound.minRowIndex, bound.maxRowIndex);
-    const colInterval = mapDisplayColumnInterval(
-      displayToNatural,
-      bound.minColumnIndex,
-      bound.maxColumnIndex,
-    );
-    if (rowInterval == null || colInterval == null) {
-      continue;
+    if (rowInterval == null) continue;
+    const intervals = mapColumnIntervals(displayToNatural, bound.minColumnIndex, bound.maxColumnIndex);
+    for (const interval of intervals) {
+      regions.push(resolveRegionCardinality(rowInterval, interval, rows.length, columns.length));
     }
-    regions.push(
-      resolveRegionCardinality(
-        rowInterval,
-        colInterval,
-        rows.length,
-        displayToNatural.length,
-      ),
-    );
   }
   return regions;
 }
@@ -250,10 +203,14 @@ export function regionsToCellSelectionRanges<TData extends BP_RowData>(
     return [];
   }
   const rows = table.getRowModel().rows;
-  const columns = table.getVisibleLeafColumns();
+  const columns = getDisplayOrderedColumns(table);
   if (rows.length === 0 || columns.length === 0) {
     return [];
   }
+  const naturalToDisplay: number[] = [];
+  columns.forEach((column, index) => {
+    naturalToDisplay[column.getIndex()] = index;
+  });
   const ranges: CellSelectionRange[] = [];
   for (const region of regions) {
     let rowInterval: CellInterval;
@@ -284,12 +241,14 @@ export function regionsToCellSelectionRanges<TData extends BP_RowData>(
     ) {
       continue;
     }
-    ranges.push({
-      anchorRowId: rows[rowInterval[0]].id,
-      anchorColumnId: columns[colInterval[0]].id,
-      focusRowId: rows[rowInterval[1]].id,
-      focusColumnId: columns[colInterval[1]].id,
-    });
+    for (const [first, last] of mapColumnIntervals(naturalToDisplay, ...colInterval)) {
+      ranges.push({
+        anchorRowId: rows[rowInterval[0]].id,
+        anchorColumnId: columns[first].id,
+        focusRowId: rows[rowInterval[1]].id,
+        focusColumnId: columns[last].id,
+      });
+    }
   }
   return ranges;
 }

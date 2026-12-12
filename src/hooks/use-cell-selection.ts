@@ -15,14 +15,17 @@ import type {
   BP_TableInstance,
 } from '../types.ts';
 import { getCellFromClientPoint } from '../components/common/cellCoordinates.ts';
-import { getVerticalScrollParent, scrollVerticallyBy } from '../components/common/vertical-scrolling.ts';
+import {
+  getStickyHeaderRect,
+  getVerticalScrollParent,
+  scrollVerticallyBy,
+} from '../components/common/vertical-scrolling.ts';
 import {
   BP_MenuContextImpl,
   type BP_BodyContextMenuRenderer,
 } from '../components/common/menu-context.ts';
 import {
-  getFrozenColumnCount,
-  getFrozenColumnsWidth,
+  getDisplayOrderedColumns,
   getFrozenRowCount,
   getFrozenRowsHeight,
 } from '../components/common/pinning.ts';
@@ -34,9 +37,7 @@ import {
   regionsToCellSelectionRanges,
 } from '../components/common/cell-selection.ts';
 import {
-  TABLE_AUTO_HEIGHT_STICKY_HEADER,
   TABLE_FOCUS_REGION,
-  TABLE_QUADRANT_STACK,
   TABLE_SELECTION_REGION,
   TABLE_SELECTION_REGION_SINGLE_CELL,
 } from '../components/common/classes.ts';
@@ -313,31 +314,25 @@ export function useCellSelection<TData extends BP_RowData>({
     if (column == null) {
       return;
     }
-    const frozenColumnCount = getFrozenColumnCount(table);
-    const frozenColumnsWidth = getFrozenColumnsWidth(table);
     const frozenRowCount = getFrozenRowCount(table);
     const frozenRowsHeight = getFrozenRowsHeight(table, getRowTop);
 
-    // The cell's position in the content coordinate space (frozen columns
-    // and rows first, scrollable region after them; `column.getStart()` and
-    // the row tops are absolute grid offsets).
-    const columnLeft = column.getStart();
-    const columnRight = columnLeft + column.getSize();
     const rowTop = getRowTop(focused.row);
     const rowBottom = rowTop + getRowHeight(focused.row);
 
     // The visible cell area excludes the row-header column, the
     // column-header area, and the frozen rows/columns: those never scroll and
     // always cover their part of the viewport.
-    const viewportWidth = el.clientWidth - rowHeaderWidth - frozenColumnsWidth;
     const viewportHeight = el.clientHeight - columnHeaderHeight - frozenRowsHeight;
 
     let nextScrollLeft = el.scrollLeft;
     let nextScrollTop = el.scrollTop;
 
-    if (focused.col >= frozenColumnCount) {
-      const left = columnLeft - frozenColumnsWidth;
-      const right = columnRight - frozenColumnsWidth;
+    if (!column.getIsPinned()) {
+      const viewportWidth =
+        el.clientWidth - rowHeaderWidth - table.getStartTotalSize() - table.getEndTotalSize();
+      const left = column.getStart('center');
+      const right = left + column.getSize();
       if (left < nextScrollLeft) {
         nextScrollLeft = Math.max(0, left);
       } else if (right > nextScrollLeft + viewportWidth) {
@@ -366,10 +361,7 @@ export function useCellSelection<TData extends BP_RowData>({
     // Frozen rows live in the sticky header and are always visible while the
     // table is on screen.
     if (autoHeight && focused.row >= frozenRowCount) {
-      const stickyHeader = el
-        .closest(`.${TABLE_QUADRANT_STACK}`)
-        ?.querySelector<HTMLElement>(`.${TABLE_AUTO_HEIGHT_STICKY_HEADER}`);
-      const stickyBottom = stickyHeader?.getBoundingClientRect().bottom ?? 0;
+      const stickyBottom = getStickyHeaderRect(el)?.bottom ?? 0;
       const scrollParent = getVerticalScrollParent(el);
       const viewportBottom = scrollParent?.getBoundingClientRect().bottom ?? window.innerHeight;
       // The main body is offset by the column-header area; row tops are
@@ -589,7 +581,7 @@ export function useCellSelection<TData extends BP_RowData>({
       event.preventDefault();
       event.stopPropagation();
       const rows = table.getRowModel().rows;
-      const columns = table.getVisibleLeafColumns();
+      const columns = getDisplayOrderedColumns(table);
       const row = rows[index];
       if (row == null || columns.length === 0) {
         return;
