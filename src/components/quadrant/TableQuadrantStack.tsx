@@ -403,6 +403,7 @@ export function TableQuadrantStack<TData extends BP_RowData>({
       ref={gridRef}
       className={TABLE_QUADRANT_STACK}
       data-table-hover-scope={enableRowHover ? hoverScope : undefined}
+      data-column-resizing={isColumnResizeActive || undefined}
       data-row-reordering={rowReorder.isDragging || undefined}
       {...rowReorder.pointerHandlers}
     >
