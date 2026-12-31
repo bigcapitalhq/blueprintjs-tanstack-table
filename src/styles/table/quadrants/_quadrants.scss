@@ -3,6 +3,12 @@
   height: 100%;
   position: relative;
 
+  // The pointer can leave the handle and cross cells with their own inline cursors.
+  &[data-column-resizing],
+  &[data-column-resizing] * {
+    cursor: $resize-vertical-cursor !important;
+  }
+
   &[data-row-reordering],
   &[data-row-reordering] .#{$ns}-table-row-reorder-handle {
     cursor: grabbing;

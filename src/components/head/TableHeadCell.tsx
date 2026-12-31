@@ -49,7 +49,9 @@ export function TableHeadCell<TData extends BP_RowData>({
 }: TableHeadCellProps<TData>) {
   const size = header.getSize();
   const isResizing = header.column.getIsResizing();
-  const handleResizeStart = header.getResizeHandler();
+  const handleResizeStart = !loading && header.column.getCanResize()
+    ? header.getResizeHandler()
+    : undefined;
   const name =
     typeof header.column.columnDef.header === 'string'
       ? header.column.columnDef.header
@@ -117,7 +119,7 @@ export function TableHeadCell<TData extends BP_RowData>({
         </div>
       </div>
       <div className={TABLE_HEADER_CONTENT} />
-      {!loading && (
+      {handleResizeStart != null && (
         <div
           className={classNames(TABLE_RESIZE_HANDLE_TARGET, TABLE_RESIZE_VERTICAL, {
             [TABLE_DRAGGING]: isResizing,
